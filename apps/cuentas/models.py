@@ -1,5 +1,6 @@
 from django.contrib.auth.models import AbstractBaseUser, BaseUserManager, PermissionsMixin
 from django.contrib.auth.validators import UnicodeUsernameValidator
+from django.core.validators import URLValidator
 from django.db import models
 from django.db.models.functions import Lower
 from django.utils import timezone
@@ -60,6 +61,20 @@ class Usuario(AbstractBaseUser, PermissionsMixin):
         help_text=_("Pistas cortas arriba de cada pantalla. Puedes cerrarlas una a una o todas a la vez."),
     )
     ayudas_cerradas = models.JSONField(default=list, blank=True, editable=False)
+    # Acceso directo a su panel de redes sociales (Meta Business Suite, Later…): se abre en otra pestaña.
+    redes_url = models.URLField(
+        _("Enlace a tu panel de redes sociales"),
+        max_length=500,
+        blank=True,
+        validators=[URLValidator(schemes=["http", "https"])],
+        help_text=_("Pega la dirección completa (https://…). Aparecerá en el menú y se abrirá en una pestaña nueva."),
+    )
+    redes_nombre = models.CharField(
+        _("Nombre del botón"),
+        max_length=40,
+        blank=True,
+        help_text=_("Si lo dejas vacío, se llamará «Redes sociales»."),
+    )
 
     objects = GestorUsuarios()
 

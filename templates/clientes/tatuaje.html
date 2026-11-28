@@ -10,6 +10,7 @@
   <div class="acciones">
     {% if nav.url_nueva_cita %}<a data-ayuda="{% translate "Apunta otra cita para este tatuaje." %}" class="btn btn-primario" href="{% url 'agenda:nueva' %}?cliente={{ cliente.pk }}&tatuaje={{ tatuaje.pk }}">{% icono "plus" %} {% translate "Nueva sesión" %}</a>{% endif %}
     <a data-ayuda="{% translate "Cambia los datos o márcalo como terminado." %}" class="btn" href="{% url 'clientes:tatuaje_editar' tatuaje.pk %}">{% icono "editar" %} {% translate "Editar" %}</a>
+    <a data-ayuda="{% translate "Borra el tatuaje con sus fotos, sesiones y mensajes. Antes te enseña qué se va a borrar." %}" class="btn btn-peligro btn-icono" href="{% url 'clientes:tatuaje_eliminar' tatuaje.pk %}" aria-label="{% translate "Eliminar tatuaje" %}">{% icono "basura" %}</a>
   </div>
 </header>
 

@@ -170,3 +170,28 @@ class EnlacePublico(models.Model):
     @property
     def vigente(self) -> bool:
         return self.revocado_en is None and self.caduca_en > timezone.now()
+
+
+class VisitaEnlace(models.Model):
+    """Entradas de un visitante a un enlace público del estudio en un día (estadísticas).
+
+    Una fila por enlace, día y visitante: `entradas` cuenta las veces que abrió el enlace ese día.
+    `visitante` es una huella irreversible (ver apps/nucleo/visitas.py): no se guarda ni la IP ni la cookie.
+    """
+
+    proposito = models.CharField(max_length=16, choices=EnlacePublico.Proposito.choices)
+    dia = models.DateField()
+    visitante = models.CharField(max_length=64)
+    entradas = models.PositiveIntegerField(default=1)
+    ultima_en = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["proposito", "dia", "visitante"], name="visita_unica_por_dia"),
+        ]
+        indexes = [models.Index(fields=["proposito", "dia"])]
+        verbose_name = _("visita a enlace público")
+        verbose_name_plural = _("visitas a enlaces públicos")
+
+    def __str__(self):
+        return f"{self.proposito} · {self.dia} · {self.entradas}"

@@ -34,7 +34,7 @@ from apps.mensajeria.models import Categoria, MensajePreparado, Plantilla
 from apps.mensajeria.predeterminados import crear_predeterminados
 from apps.nucleo import tokens
 from apps.nucleo.imagenes import procesar_imagen
-from apps.nucleo.models import AjustesEstudio
+from apps.nucleo.models import AjustesEstudio, VisitaEnlace
 
 NOMBRES = [
     ("Lucía", "Méndez"),
@@ -153,6 +153,7 @@ class Command(BaseCommand):
             self._flash()
             self._solicitudes()
             self._historial_mensajes(clientes)
+            self._visitas()
         self._consentimientos(clientes[:2])
         resultado = ejecutar_diario()
         self.stdout.write(
@@ -190,6 +191,7 @@ class Command(BaseCommand):
         ):
             modelo.objects.all().delete()
         tokens.EnlacePublico.objects.all().delete()
+        VisitaEnlace.objects.all().delete()
         self.stdout.write("Datos anteriores borrados.")
 
     def _estudio(self):
@@ -218,6 +220,25 @@ class Command(BaseCommand):
             tokens.crear_enlace("reserva", dias=365)
         if not tokens.enlace_estudio_vigente("catalogo"):
             tokens.crear_enlace("catalogo", dias=365)
+
+    def _visitas(self):
+        """Cuatro meses de visitas a los enlaces de reserva y catálogo (más los viernes y sábados)."""
+        hoy = timezone.localdate()
+        filas = []
+        for d in range(120):
+            dia = hoy - timedelta(days=d)
+            for proposito, media in (("reserva", 9), ("catalogo", 5)):
+                factor = 1.6 if dia.weekday() in (4, 5) else 1
+                for _i in range(max(0, round(self.r.gauss(media * factor, 3)))):
+                    filas.append(
+                        VisitaEnlace(
+                            proposito=proposito,
+                            dia=dia,
+                            visitante=f"demo-{proposito}-{self.r.randint(0, 900)}",
+                            entradas=self.r.choice([1, 1, 1, 2, 3]),
+                        )
+                    )
+        VisitaEnlace.objects.bulk_create(filas, ignore_conflicts=True)
 
     def _clientes(self):
         hoy = timezone.localdate()

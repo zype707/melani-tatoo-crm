@@ -14,7 +14,7 @@ from apps.nucleo.decoradores import vista_publica
 from apps.nucleo.red import ip_cliente
 
 from . import servicios
-from .forms import FormularioAcceso, FormularioPerfil
+from .forms import FormularioAcceso, FormularioPerfil, FormularioRedes
 from .models import Usuario, normalizar_usuario
 
 
@@ -81,6 +81,7 @@ def salir(request):
 def cuenta(request):
     perfil = FormularioPerfil(initial={"nombre": request.user.nombre})
     password = PasswordChangeForm(request.user)
+    redes = FormularioRedes(instance=request.user)
 
     if request.method == "POST":
         accion = request.POST.get("accion")
@@ -91,6 +92,18 @@ def cuenta(request):
                 request.user.save(update_fields=["nombre"])
                 messages.success(request, _("Nombre actualizado."))
                 return redirect("cuentas:cuenta")
+        elif accion == "redes":
+            if "quitar" in request.POST:
+                request.user.redes_url = request.user.redes_nombre = ""
+                request.user.save(update_fields=["redes_url", "redes_nombre"])
+                messages.success(request, _("Enlace a redes sociales quitado del menú."))
+                return redirect("cuentas:cuenta")
+            # Sobre una copia: si el formulario no valida, el menú no debe mostrar datos a medio cambiar.
+            redes = FormularioRedes(request.POST, instance=Usuario.objects.get(pk=request.user.pk))
+            if redes.is_valid():
+                redes.save()
+                messages.success(request, _("Enlace a redes sociales guardado. Lo tienes en el menú."))
+                return redirect("cuentas:cuenta")
         elif accion == "password":
             password = PasswordChangeForm(request.user, request.POST)
             if password.is_valid():
@@ -100,4 +113,4 @@ def cuenta(request):
                 messages.success(request, _("Contraseña cambiada."))
                 return redirect("cuentas:cuenta")
 
-    return render(request, "cuentas/cuenta.html", {"perfil": perfil, "password": password})
+    return render(request, "cuentas/cuenta.html", {"perfil": perfil, "password": password, "redes": redes})

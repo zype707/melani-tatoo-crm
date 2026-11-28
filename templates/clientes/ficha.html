@@ -18,6 +18,7 @@
     {% if nav.url_nueva_cita %}<a data-ayuda="{% translate "Apunta una cita para esta persona." %}" class="btn btn-primario" href="{% url 'agenda:nueva' %}?cliente={{ cliente.pk }}">{% icono "plus" %} {% translate "Nueva cita" %}</a>{% endif %}
     <a data-ayuda="{% translate "Escríbele un mensaje suelto por WhatsApp o SMS." %}" class="btn" href="{% url 'mensajeria:nuevo' %}?cliente={{ cliente.pk }}">{% icono "mensajes" %} {% translate "Escribir mensaje" %}</a>
     <a data-ayuda="{% translate "Cambia sus datos, etiquetas o notas privadas." %}" class="btn" href="{% url 'clientes:editar' cliente.pk %}">{% icono "editar" %} {% translate "Editar" %}</a>
+    {% if user.es_propietaria %}<a data-ayuda="{% translate "Borra la ficha con todos sus datos: tatuajes, fotos, citas, mensajes y consentimientos. Antes te enseña qué se va a borrar." %}" class="btn btn-peligro btn-icono" href="{% url 'clientes:eliminar' cliente.pk %}" aria-label="{% translate "Eliminar cliente" %}">{% icono "basura" %}</a>{% endif %}
   </div>
 </header>
 

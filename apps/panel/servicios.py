@@ -62,6 +62,19 @@ def proxima_fecha_destacada():
     return min(proximas, key=lambda p: p[0]) if proximas else None
 
 
+def visitas_enlaces(dias: int = 30) -> list[dict]:
+    """Entradas y personas únicas de cada enlace público (solo los que existen o han tenido visitas)."""
+    from apps.nucleo import tokens, visitas
+
+    filas = []
+    for proposito in visitas.PROPOSITOS:
+        enlace = tokens.enlace_estudio_vigente(proposito)
+        datos = visitas.totales(proposito, dias)
+        if enlace or datos["entradas"]:
+            filas.append({"proposito": proposito, "activo": enlace is not None, **datos})
+    return filas
+
+
 def datos_panel() -> dict:
     hoy = timezone.localdate()
     inicio_hoy, fin_hoy = limites_dia(hoy)
@@ -125,6 +138,7 @@ def datos_panel() -> dict:
         "avisos": avisos,
         "fecha_destacada": proxima_fecha_destacada(),
         "clientes_total": Cliente.objects.activos().count(),
+        "visitas": visitas_enlaces(),
         "inicio_hoy": inicio_hoy,
         "fin_hoy": fin_hoy,
     }

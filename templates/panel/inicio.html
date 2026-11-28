@@ -116,6 +116,24 @@
       </div>
     </section>
 
+    {% if visitas %}
+    <section class="bloque" aria-labelledby="t-visitas">
+      <div class="bloque-titulo"><h2 id="t-visitas">{% translate "Tus enlaces · 30 días" %}</h2><a href="{% url 'panel:visitas' %}" data-ayuda="{% translate "Entradas y personas únicas de tus enlaces de reserva y catálogo, con gráfico por días." %}">{% translate "Estadísticas" %} {% icono "flecha-der" %}</a></div>
+      <ul class="lista">
+        {% for v in visitas %}
+          <li><a class="fila-lista" href="{% url 'panel:visitas' %}">
+            <span class="icono-caja" aria-hidden="true">{% if v.proposito == "reserva" %}{% icono "bandeja" %}{% else %}{% icono "flash" %}{% endif %}</span>
+            <span class="fila-cuerpo">
+              <span class="fila-titulo">{% if v.proposito == "reserva" %}{% translate "Reservas" %}{% else %}{% translate "Catálogo" %}{% endif %}</span>
+              <span class="fila-sub">{% blocktranslate count n=v.personas %}{{ n }} persona única{% plural %}{{ n }} personas únicas{% endblocktranslate %}</span>
+            </span>
+            <span class="fila-meta"><span class="cifra cifra-peq">{{ v.entradas }}</span><span class="fila-sub">{% blocktranslate count n=v.entradas %}entrada{% plural %}entradas{% endblocktranslate %}</span></span>
+          </a></li>
+        {% endfor %}
+      </ul>
+    </section>
+    {% endif %}
+
     <section class="bloque" aria-labelledby="t-riesgo">
       <div class="bloque-titulo"><h2 id="t-riesgo">{% translate "En riesgo de perderse" %}</h2></div>
       {% if en_riesgo %}

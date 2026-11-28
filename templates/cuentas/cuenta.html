@@ -30,6 +30,22 @@
     </form>
   </section>
 
+  <section class="bloque" aria-labelledby="t-redes" id="redes">
+    <div class="bloque-titulo">
+      <h2 id="t-redes">{% icono "redes" %} {% translate "Redes sociales" %}</h2>
+      {% if user.redes_url %}<a href="{{ user.redes_url }}" target="_blank" rel="noopener noreferrer" data-ayuda="{% translate "Abre tu panel de redes sociales en una pestaña nueva." %}">{% translate "Abrir" %} {% icono "externo" %}</a>{% endif %}
+    </div>
+    <form method="post" class="formulario" novalidate>
+      {% csrf_token %}<input type="hidden" name="accion" value="redes">
+      <p class="texto-peq texto-suave">{% translate "Pon aquí el enlace del panel donde gestionas tus redes (Meta Business Suite, Later, Metricool…). Te aparecerá un botón en el menú que lo abre en una pestaña nueva, sin salir del CRM." %}</p>
+      {{ redes }}
+      <div class="acciones-formulario">
+        <button type="submit" class="btn">{% icono "check" %} {% translate "Guardar enlace" %}</button>
+        {% if user.redes_url %}<button type="submit" name="quitar" value="1" class="btn btn-fantasma" data-ayuda="{% translate "Quita el botón de redes sociales del menú." %}">{% icono "x" %} {% translate "Quitar" %}</button>{% endif %}
+      </div>
+    </form>
+  </section>
+
   <section class="bloque" aria-labelledby="t-ayuda">
     <div class="bloque-titulo"><h2 id="t-ayuda">{% translate "Ayuda" %}</h2><a href="{% url 'ayuda:inicio' %}">{% icono "libro" %} {% translate "Cómo usar" %}</a></div>
     <form method="post" action="{% url 'ayuda:preferencias' %}" class="formulario">

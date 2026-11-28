@@ -14,6 +14,11 @@ PALETA = {
     "hueso": "#f4f1e8",
     "niebla": "#a8cbd2",
     "amarillo": "#ffe500",
+    "coral": "#ffa596",
+    # Vidrio: mezclas resultantes (se calculan con mezclar() más abajo y se fijan aquí para la prueba)
+    "vidrio-claro": "#114f5e",  # mezclar("#0b4250", .55, mezclar("#2a8fa6", .5, "#062f38")): panel sobre el resplandor más intenso
+    "vidrio-hover": "#30646f",  # mezclar("#f4f1e8", .14, vidrio-claro): botón secundario en hover
+    "borde-campo": "#5e7e84",  # niebla al 55 % sobre petróleo 950
 }
 # (texto, fondo, mínimo) · 4.5 = texto normal AA · 3 = texto grande / componentes
 PARES = [
@@ -31,7 +36,24 @@ PARES = [
     ("amarillo", "petroleo-800", 4.5),
     ("amarillo", "tinta", 4.5),
     ("niebla", "petroleo-950", 3.0),  # borde de campos de formulario (componente)
+    # Vidrio (glassmorphism): texto sobre la mezcla más clara posible del panel con el fondo
+    ("hueso", "vidrio-claro", 4.5),
+    ("niebla", "vidrio-claro", 4.5),
+    ("amarillo", "vidrio-claro", 4.5),
+    ("hueso", "vidrio-hover", 4.5),
+    ("borde-campo", "petroleo-950", 3.0),  # borde translúcido de los campos
+    # Coral: solo acciones destructivas
+    ("coral", "petroleo-800", 4.5),
+    ("coral", "vidrio-claro", 4.5),
+    ("tinta", "coral", 4.5),
 ]
+
+
+def mezclar(frente: str, alfa: float, fondo: str) -> str:
+    """Color resultante de pintar `frente` con opacidad `alfa` sobre `fondo` (para recalcular los de vidrio)."""
+    a = [int(frente[i : i + 2], 16) for i in (1, 3, 5)]
+    b = [int(fondo[i : i + 2], 16) for i in (1, 3, 5)]
+    return "#" + "".join(f"{round(alfa * x + (1 - alfa) * y):02x}" for x, y in zip(a, b, strict=True))
 
 
 def luminancia(hexa: str) -> float:

@@ -49,14 +49,15 @@ Más capturas en [`docs/capturas/`](docs/capturas/). Todos los datos que aparece
 | **Integraciones** | Solo la API de OpenAI, para el asistente (opcional) |
 | **Mensajes** | Enlaces `wa.me` y `sms:`, o copiar. Cada envío queda registrado. |
 | **Ayuda** | Tutorial «Cómo usar» integrado, ayuda de cada pantalla (botón **?**), explicación de cada botón y lista de primeros pasos |
-| **Calidad** | 322 pruebas (pytest), ruff sin avisos, contraste WCAG AA verificado por script |
+| **Calidad** | 366 pruebas (pytest), ruff sin avisos, contraste WCAG AA verificado por script |
 
 ## 2. Mapa de pantallas
 
 ```
 Acceso (usuario + contraseña, la guarda el navegador)
 │
-├─ Hoy (panel)               resumen del día, avisos, gráficos de ingresos y citas
+├─ Hoy (panel)               resumen del día, avisos, gráficos de ingresos y citas, visitas a tus enlaces
+│   └─ Visitas a tus enlaces entradas y personas únicas de reserva y catálogo, por periodo
 ├─ Agenda                    día · semana · mes · lista
 │   ├─ Cita (detalle)        estado, pagos, señal, notas, enlace para la clienta, cierre de sesión
 │   ├─ Nueva / editar cita
@@ -72,14 +73,15 @@ Acceso (usuario + contraseña, la guarda el navegador)
 ├─ Clientes
 │   ├─ Importar CSV          subir → vista previa fila a fila → confirmar (solo propietaria)
 │   ├─ Ficha                 contacto, salud, promociones, tatuajes, línea de tiempo, notas, consentimientos
-│   ├─ Tatuaje               fotos (referencia / resultado / cicatrizado), sesiones, retoque
+│   ├─ Tatuaje               fotos (referencia / resultado / cicatrizado), sesiones, retoque · eliminar con todo
 │   ├─ Consentimiento        modo quiosco: la clienta firma con el dedo → PDF
-│   └─ Exportar · Anonimizar · Eliminar
+│   └─ Exportar · Anonimizar · Eliminar (resumen de lo que se borra → un clic)
 ├─ Solicitudes               bandeja de reservas públicas, triaje con IA, aprobar → convertir en cita
 ├─ Flash                     catálogo de diseños (disponible / reservado / vendido)
 ├─ Finanzas                  ingresos, gastos, balance mensual, CSV
 ├─ Asistente IA              búsqueda en lenguaje natural, ideas de retención
 ├─ Ajustes                   estudio, reservas, textos legales, retención, IA, datos y copias, auditoría
+├─ Mi cuenta                 nombre, contraseña, enlace a tu panel de redes sociales, ayudas
 └─ Cómo usar                 tutorial, primeros pasos, qué hace cada botón, preguntas frecuentes, glosario
 
 Páginas públicas (sin cuenta, con token):
@@ -88,7 +90,7 @@ Páginas públicas (sin cuenta, con token):
   /f/<token>/   catálogo flash público (opcional)
 ```
 
-En **móvil** hay una barra inferior (Hoy · Agenda · Mensajes · Clientes · Más) y el botón **?** arriba. En **escritorio** hay una barra lateral con **Ayuda** y **Cómo usar** abajo.
+En **móvil** hay una barra inferior (Hoy · Agenda · Mensajes · Clientes · Más) y el botón **?** arriba. En **escritorio** hay una barra lateral con **Ayuda** y **Cómo usar** abajo. Si guardaste el enlace de tus redes en *Mi cuenta*, sale en el menú (y como icono en la barra superior del móvil) y se abre en otra pestaña.
 
 Atajos de teclado: <kbd>/</kbd> buscar · <kbd>n</kbd> nueva cita · <kbd>c</kbd> nuevo cliente · <kbd>h</kbd> Hoy · <kbd>a</kbd> agenda · <kbd>m</kbd> mensajes · <kbd>?</kbd> ayuda de la pantalla.
 
@@ -111,6 +113,9 @@ Atajos de teclado: <kbd>/</kbd> buscar · <kbd>n</kbd> nueva cita · <kbd>c</kbd
 - La bandeja «Solicitudes» permite aprobar, convertir en cita, rechazar o marcar como spam. El spam se purga con sus imágenes.
 - Al convertir una solicitud se crea o vincula la clienta (detecta duplicados por teléfono o email). El tatuaje se crea con las imágenes de referencia copiadas.
 - Opcionalmente, un **triaje con IA** sugiere estilo, tamaño, sesiones, dudas que preguntar y prioridad.
+- **Estadísticas de los enlaces** (*Visitas a tus enlaces*, `/visitas/`): entradas (cada vez que se abre la página) y **personas únicas** del enlace de reservas y del catálogo, por periodo (7, 30, 90 días o todo), con gráfico por días/semanas/meses, entradas por persona y cuántas acabaron enviando una solicitud. Resumen de 30 días en *Hoy*, en *Solicitudes* y en *Flash*.
+  - Cada visitante se reconoce con una cookie propia y opaca (`ink_visitante`, 1 año). Si el navegador no guarda cookies, se usa una huella de IP + navegador con la clave secreta. En la base de datos solo queda una segunda huella (HMAC): ni la IP ni la cookie.
+  - No cuentan la artista con la sesión iniciada (botón «Ver»), los robots ni las vistas previas de Instagram, WhatsApp, etc. Se guarda una fila por enlace, día y visitante (`VisitaEnlace`), así que la tabla crece poco.
 
 ### Clientes
 - **Ficha:** datos de contacto con teléfono normalizado a E.164, fecha de nacimiento con edad mínima configurable, canal preferido (WhatsApp o SMS), bloqueo de contacto, notas privadas y etiquetas libres.
@@ -119,11 +124,15 @@ Atajos de teclado: <kbd>/</kbd> buscar · <kbd>n</kbd> nueva cita · <kbd>c</kbd
 - **Consentimiento informado digital:** modo quiosco a pantalla completa. La clienta revisa sus datos, responde el cuestionario de salud y firma con el dedo. Se genera un PDF con el texto exacto de la versión vigente, la firma y su huella SHA-256. Se registra quién firmó, cuándo y desde qué IP.
 - **Tatuajes:** zona, estilo, tamaño, sesiones y precio. Las fotos se clasifican como referencia, resultado o cicatrizado. Se registra el retoque y la fecha de aniversario.
 - **Línea de tiempo:** citas, pagos, mensajes, notas y consentimientos en un solo hilo.
+- **Borrado sencillo** (papelera en la cabecera de la ficha y del tatuaje): una pantalla de confirmación enseña qué se va a borrar (tatuajes, fotos, citas pendientes, mensajes, solicitudes, consentimientos) y se borra con un clic, archivos incluidos (`apps/clientes/borrado.py`).
+  - **Tatuaje:** se van sus fotos, sus sesiones en la agenda, sus mensajes (cuidados, recordatorios) y la solicitud de la que salió. La ficha y sus consentimientos no se tocan.
+  - **Ficha (solo propietaria):** se va todo lo suyo, también los enlaces de sus citas y su nombre en la auditoría.
+  - **Cobros:** por defecto se quedan en Finanzas sin nombre (las cuentas cuadran); una casilla los borra también.
+  - **Consentimientos en plazo legal:** por defecto se guardan en una ficha oculta sin ningún otro dato y la tarea nocturna la borra al vencer el plazo; una casilla los borra ya (queda en la auditoría).
 - **Derechos sobre los datos:**
   - Exportar la ficha completa en un zip con JSON, fotos y PDFs.
-  - Anonimizar: conserva las finanzas y los consentimientos retenidos por ley.
-  - Eliminar: se bloquea si hay consentimientos que la ley obliga a conservar.
-  - Anonimizar y eliminar son solo para la propietaria y piden escribir el nombre completo para confirmar.
+  - Anonimizar: borra los datos personales y conserva el historial (citas, importes) y los consentimientos retenidos por ley. Pide escribir el nombre completo.
+  - Eliminar: el borrado sencillo de arriba.
 - **Importación por lotes desde CSV** (*Clientes → Importar CSV*, solo propietaria), pensada para traer todas las clientas existentes antes de empezar:
   - Acepta lo que exportan Excel, Google Sheets, Numbers u otro CRM: UTF-8 (con o sin BOM) o Windows-1252, separador `,` `;` tabulador o `|` (se detecta solo) y títulos de columna en español o inglés, con o sin tildes (`Teléfono`, `phone`, `móvil`…). Hay una **plantilla descargable** en el idioma de la interfaz.
   - Columnas: `nombre` (o `nombre_completo`), `apellidos`, `telefono`, `email`, `instagram`, `fecha_nacimiento`, `canal_preferido`, `origen`, `etiquetas`, `notas`, `acepta_promociones`, `no_contactar` y `cliente_desde` (conserva la antigüedad). Solo son obligatorios el nombre y un dato de contacto.
@@ -163,6 +172,7 @@ Atajos de teclado: <kbd>/</kbd> buscar · <kbd>n</kbd> nueva cita · <kbd>c</kbd
   - Avisos de cambios pedidos.
   - Tasa de no-show y tasa de retorno.
   - Próximos cumpleaños y próxima fecha destacada.
+  - «Tus enlaces · 30 días»: entradas y personas únicas del enlace de reservas y del catálogo.
   - Gráficos SVG propios.
 - **Finanzas** (solo propietaria):
   - Ingresos (pagos de citas y ventas sueltas), gastos por categoría y balance mensual con gráfico de 12 meses.
@@ -186,6 +196,7 @@ Pensada para que alguien sin experiencia pueda usar la app desde el primer día,
 
 ### Extras
 - **Dictado por voz** en las notas y los textos largos (Web Speech API del navegador, `es-US`).
+- **Acceso directo a tus redes:** en *Mi cuenta* se guarda el enlace del panel de redes sociales (Meta Business Suite, Later, Metricool…) y un nombre opcional. Aparece en el menú lateral, en la barra superior del móvil y en «Más», y se abre en una pestaña nueva (`rel="noopener noreferrer"`). Solo se aceptan direcciones `http(s)`; cada cuenta tiene el suyo.
 - **PWA instalable:** manifiesto, iconos, service worker y página sin conexión. El service worker **no** guarda en caché páginas con datos personales.
 - **Exportación total** (zip con JSON y archivos) y **copias de seguridad** descargables. Ambas piden repetir la contraseña.
 - **Registro de auditoría:** accesos, fallos, bloqueos, cambios de contraseña, exportaciones, borrados, anonimizaciones, acceso a documentos, cambios de ajustes, tareas y uso de IA.
@@ -254,6 +265,7 @@ SolicitudReserva ── ImagenSolicitud ;  → Cliente, Tatuaje, Cita, DisenoFla
 Campana ── FechaDestacada ;  PasoCuidado ── Plantilla
 HorarioLaboral · Bloqueo · Gasto · DisenoFlash
 AjustesEstudio (singleton) · EnlacePublico (hash del token, propósito, caducidad, revocación, usos)
+VisitaEnlace (propósito, día, huella del visitante, entradas; única por propósito + día + visitante)
 ```
 
 Restricciones importantes:
@@ -310,51 +322,56 @@ Restricciones importantes:
 
 ## 8. Guía estética
 
-**Neobrutalismo de alto contraste.** Superficies planas, bordes gruesos y sombras duras desplazadas (sin difuminar). Sin degradados, sin sombras suaves, sin desenfoque y **sin esquinas redondeadas**.
+**Vidrio petróleo (glassmorphism).** Paneles translúcidos con desenfoque de fondo (`backdrop-filter`) sobre un fondo petróleo con resplandores aguamarina y menta y un grano muy fino. Cada superficie tiene un filo claro de 1 px, un brillo superior y una sombra suave. Los radios siguen la jerarquía: controles 10 px, miniaturas 14 px, paneles 20 px, diálogos y barra lateral 28 px, y píldoras para estados, chips e insignias. La barra lateral flota como un panel más.
 
-**Paleta**
+**Paleta** (la de siempre; el vidrio es esa misma paleta con transparencia)
 
 | Token | Hex | Uso |
 |---|---|---|
-| `--tinta` | `#01161b` | fondo más profundo, texto sobre amarillo y hueso |
-| `--petroleo-950` | `#031f25` | campos de formulario |
+| `--tinta` | `#01161b` | lo más profundo; texto sobre amarillo, hueso y coral |
+| `--petroleo-950` | `#031f25` | campos de formulario (con transparencia) |
 | `--petroleo-900` | `#062f38` | fondo principal |
-| `--petroleo-800` | `#0b4250` | tarjetas y bloques |
-| `--petroleo-700` | `#12586a` | estados hover y separadores |
-| `--hueso` | `#f4f1e8` | texto principal, botones secundarios |
+| `--petroleo-800` | `#0b4250` | tinte del vidrio de paneles y tarjetas (`--vidrio`, 55 %) |
+| `--petroleo-700` | `#12586a` | vidrio elevado: menús y diálogos |
+| `--aguamarina` | `#2a8fa6` | solo resplandores del fondo |
+| `--hueso` | `#f4f1e8` | texto principal, elemento seleccionado |
 | `--niebla` | `#a8cbd2` | texto secundario |
 | `--amarillo` | `#ffe500` | **único acento** |
+| `--coral` | `#ffa596` | **solo acciones destructivas** (eliminar) |
 
-Los tipos de cita usan seis tonos pastel (hueso, menta, cielo, lila, arena, rosa) con texto en tinta. El color nunca es la única pista: las citas pendientes llevan además borde discontinuo y la etiqueta «POR CONFIRMAR».
+Los tipos de cita usan seis tonos pastel (hueso, menta, cielo, lila, arena, rosa) con texto en tinta. El color nunca es la única pista: las citas pendientes llevan además borde discontinuo y la etiqueta «Por confirmar».
 
 **Reglas del amarillo.** Es el único acento y solo se usa para:
-1. la acción principal de cada pantalla (Nueva cita, WhatsApp, Guardar…);
+1. la acción principal de cada pantalla (Nueva cita, WhatsApp, Guardar…), con un resplandor suave;
 2. los datos críticos (mensajes por enviar, alertas de salud, avisos que requieren acción);
-3. el elemento activo de la navegación y el foco del teclado.
+3. el indicador del elemento activo de la navegación y el foco del teclado.
 
-Nunca se usa para decorar. Si en una pantalla hay más de dos o tres cosas amarillas, sobra alguna.
+Nunca se usa para decorar ni en el fondo. Si en una pantalla hay más de dos o tres cosas amarillas, sobra alguna.
 
 **Tipografía** (autoalojada, licencia OFL)
-- **Archivo** variable, en pesos 800–900 con anchura expandida para los titulares.
-- **Atkinson Hyperlegible** para el texto: está diseñada para máxima legibilidad.
+- **Archivo** variable, pesos 700–800 y anchura casi normal (100–112 %) para los titulares, con interletraje cerrado.
+- **Atkinson Hyperlegible** para el texto y las etiquetas, en minúscula normal (sin mayúsculas espaciadas).
 - Las cifras usan numerales tabulares.
 
-**Contraste WCAG AA.** Se verifica con `python scripts/contraste.py`, que además se ejecuta como prueba. Resultado actual:
+**Transparencia accesible.** Sin soporte de `backdrop-filter` las superficies pasan a ser casi opacas, y con `prefers-reduced-transparency` del todo opacas. Solo las superficies de primer nivel desenfocan (nunca vidrio dentro de vidrio), para no penalizar móviles modestos.
+
+**Contraste WCAG AA.** Se verifica con `python scripts/contraste.py`, que además se ejecuta como prueba. Para el vidrio se comprueba la peor mezcla posible: el panel al 55 % sobre el resplandor aguamarina más intenso (`vidrio-claro`, `#114f5e`). Resultado actual:
 
 | Texto | Fondo | Ratio | Mínimo |
 |---|---|---|---|
 | hueso | petróleo 900 | 12.64:1 | 4.5 |
-| hueso | petróleo 800 | 9.74:1 | 4.5 |
-| hueso | petróleo 700 | 7.07:1 | 4.5 |
+| hueso | vidrio más claro | 8.07:1 | 4.5 |
+| hueso | botón secundario en hover | 5.85:1 | 4.5 |
 | niebla | petróleo 900 | 8.25:1 | 4.5 |
-| niebla | petróleo 800 | 6.36:1 | 4.5 |
+| niebla | vidrio más claro | 5.27:1 | 4.5 |
 | tinta | amarillo | 14.54:1 | 4.5 |
-| amarillo | petróleo 900 | 11.19:1 | 4.5 |
-| amarillo | petróleo 800 | 8.62:1 | 4.5 |
-| niebla (borde de campo) | petróleo 950 | 9.90:1 | 3.0 |
+| amarillo | vidrio más claro | 7.14:1 | 4.5 |
+| coral | vidrio más claro | 4.81:1 | 4.5 |
+| tinta | coral | 9.78:1 | 4.5 |
+| borde translúcido de campo | petróleo 950 | 3.91:1 | 3.0 |
 
 **Accesibilidad**
-- HTML semántico, enlace «saltar al contenido» y foco visible (contorno amarillo grueso).
+- HTML semántico, enlace «saltar al contenido» y foco visible (contorno amarillo).
 - Diálogos nativos `<dialog>`, `aria-live` para los avisos y etiquetas en todos los campos.
 - Zonas táctiles de al menos 44 px. Se respeta `prefers-reduced-motion`.
 - Los gráficos SVG tienen título, leyenda, tooltips nativos y una tabla equivalente. Las series se distinguen por **relleno sólido frente a trama**, no solo por color.
@@ -567,8 +584,8 @@ Después se entra con el usuario y la contraseña que había en la copia. Este p
 
 - **Retención de registros.** La normativa de Florida sobre establecimientos de tatuaje (Florida Administrative Code, 64E-28) exige conservar los registros de las clientas, incluidos los consentimientos, durante **al menos 2 años**.
   - `retencion_consentimientos_anios` vale 2 por defecto. Cada consentimiento guarda su fecha `conservar_hasta`.
-  - Mientras haya consentimientos retenidos, la ficha se puede **anonimizar** pero no eliminar.
-  - Cuando vence el plazo, la tarea nocturna lo marca para que pueda borrarse.
+  - Al **eliminar** una ficha con consentimientos retenidos, por defecto esos consentimientos se conservan en una ficha oculta sin ningún otro dato; la tarea nocturna los borra (y la ficha) cuando vence el plazo. La propietaria puede borrarlos antes marcando una casilla, bajo su responsabilidad; queda en la auditoría.
+  - Al **anonimizar**, se conservan igual hasta que vence el plazo.
 - **Edad.** Mínimo 18 por defecto, configurable hasta 16 (ver §4). La comprobación se hace en la reserva pública, en la ficha y en el consentimiento.
 - **Consentimiento de marketing:** con fecha y origen, historial completo y baja inmediata. Las felicitaciones de cumpleaños y fechas destacadas cuentan como promocionales.
 - **Minimización hacia la IA** (ver §17). Nunca se envían datos de salud, documentos, firmas, imágenes, teléfonos, emails ni apellidos.
@@ -576,6 +593,7 @@ Después se entra con el usuario y la contraseña que había en la copia. Este p
 - **Derechos de las clientas:** exportar, anonimizar y eliminar desde su ficha. Quedan auditados.
 - **Dictado por voz:** usa el reconocimiento de voz del navegador. En Chrome, el audio se procesa en los servidores de Google. No dictes datos de salud si eso te preocupa.
 - **Modo quiosco:** la clienta firma en un dispositivo con tu sesión abierta. El quiosco ocupa toda la pantalla y solo muestra el formulario, pero **no** es un entorno aislado. No le dejes el dispositivo sin supervisión.
+- **Estadísticas de enlaces:** las páginas públicas dejan una cookie propia y opaca (`ink_visitante`) para contar personas únicas. No lleva datos personales y en la base de datos solo se guarda una huella irreversible. Menciónalo en tu aviso de privacidad si lo necesitas.
 - **Mensajes:** salen de tu WhatsApp o SMS personal. El CRM solo guarda el texto y la fecha de envío, no el contenido de las conversaciones.
 
 ## 17. Asistente de IA
@@ -601,7 +619,7 @@ Todo ocurre en el servidor. La clave nunca llega al navegador. **La IA propone y
 ## 18. Pruebas y calidad
 
 ```bash
-pytest                    # 322 pruebas · ~20 s (usa PostgreSQL: crea una BD de pruebas)
+pytest                    # 366 pruebas · ~20 s (usa PostgreSQL: crea una BD de pruebas)
 ruff check . && ruff format --check .
 python scripts/contraste.py
 python manage.py check --deploy --settings=estudio.settings.prod   # con las variables de prod

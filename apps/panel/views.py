@@ -1,5 +1,6 @@
 from django.shortcuts import render
 
+from apps.nucleo import visitas as estadisticas_visitas
 from apps.nucleo.ayuda import PISTA_PRIMEROS_PASOS, primeros_pasos
 
 from .servicios import datos_panel
@@ -18,3 +19,9 @@ def inicio(request):
                 "total": len(pasos),
             }
     return render(request, "panel/inicio.html", contexto)
+
+
+def visitas(request):
+    """Entradas y personas únicas de los enlaces de reserva y del catálogo."""
+    contexto = estadisticas_visitas.estadisticas(request.GET.get("periodo", ""))
+    return render(request, "panel/visitas.html", contexto)

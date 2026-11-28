@@ -1,11 +1,11 @@
 from django.contrib import messages
 from django.core.paginator import Paginator
-from django.db.models import Count, Prefetch
+from django.db.models import Count, Max, Prefetch
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.translation import gettext as _
-from django.utils.translation import gettext_lazy
+from django.utils.translation import gettext_lazy, ngettext
 from django.views.decorators.http import require_POST
 
 from apps.agenda.models import Cita, EstadoCita
@@ -218,13 +218,7 @@ def tatuaje_editar(request, pk):
     form = TatuajeForm(request.POST or None, instance=t)
     if request.method == "POST":
         if "borrar" in request.POST:
-            cliente_id = t.cliente_id
-            for f in t.fotos.all():
-                borrar_archivo(f.imagen)
-                borrar_archivo(f.miniatura)
-            t.delete()
-            messages.success(request, _("Tatuaje eliminado."))
-            return redirect("clientes:ficha", cliente_id)
+            return redirect("clientes:tatuaje_eliminar", t.pk)
         if form.is_valid():
             form.save()
             messages.success(request, _("Tatuaje actualizado."))
@@ -244,6 +238,24 @@ def tatuaje(request, pk):
         "realizadas": t.citas.filter(estado=EstadoCita.REALIZADA).count(),
     }
     return render(request, "clientes/tatuaje.html", contexto)
+
+
+def tatuaje_eliminar(request, pk):
+    """Confirmación y borrado de un tatuaje con sus fotos, sesiones y mensajes."""
+    from . import borrado
+
+    t = get_object_or_404(Tatuaje.objects.select_related("cliente"), pk=pk)
+    if request.method == "POST":
+        cliente_id, titulo = t.cliente_id, t.titulo
+        resultado = borrado.eliminar_tatuaje(t, borrar_cobros=request.POST.get("borrar_cobros") == "1")
+        registrar(request, Accion.BORRADO, f"Tatuaje eliminado (id {pk})", **resultado)
+        messages.success(request, _("Tatuaje «%(titulo)s» eliminado con todos sus datos.") % {"titulo": titulo})
+        return redirect("clientes:ficha", cliente_id)
+    return render(
+        request,
+        "clientes/tatuaje_eliminar.html",
+        {"tatuaje": t, "cliente": t.cliente, "r": borrado.resumen_tatuaje(t)},
+    )
 
 
 @require_POST
@@ -408,30 +420,37 @@ def anonimizar(request, pk):
     return _accion(request)
 
 
-@require_POST
+@solo_propietaria
 def eliminar(request, pk):
-    from . import rgpd
+    """Confirmación y borrado definitivo de una ficha con todos sus datos (ver borrado.py)."""
+    from django.utils.formats import date_format
 
-    @solo_propietaria
-    def _accion(request):
-        cliente = get_object_or_404(Cliente, pk=pk)
-        if not _nombre_confirmado(request, cliente):
-            messages.error(request, _("Escribe el nombre completo exactamente para confirmar."))
-            return redirect("clientes:ficha", pk)
-        if not rgpd.puede_eliminarse(cliente):
-            messages.error(
+    from . import borrado
+
+    cliente = get_object_or_404(Cliente, pk=pk)
+    if request.method == "POST":
+        resultado = borrado.eliminar_cliente(
+            cliente,
+            borrar_cobros=request.POST.get("borrar_cobros") == "1",
+            borrar_retenidos=request.POST.get("borrar_retenidos") == "1",
+        )
+        registrar(request, Accion.BORRADO, f"Cliente eliminado (id {pk})", **resultado)
+        conservados = resultado["consentimientos_conservados"]
+        if conservados:
+            hasta = cliente.consentimientos.aggregate(hasta=Max("conservar_hasta"))["hasta"]
+            messages.success(
                 request,
-                _(
-                    "Tiene consentimientos firmados que la normativa obliga a conservar. Anonimiza la ficha en su lugar."
-                ),
+                ngettext(
+                    "Cliente eliminado. Se guarda %(n)s consentimiento firmado hasta el %(fecha)s, como exige la ley; luego se borra solo.",
+                    "Cliente eliminado. Se guardan %(n)s consentimientos firmados hasta el %(fecha)s, como exige la ley; luego se borran solos.",
+                    conservados,
+                )
+                % {"n": conservados, "fecha": date_format(hasta, "SHORT_DATE_FORMAT") if hasta else "—"},
             )
-            return redirect("clientes:ficha", pk)
-        registrar(request, Accion.BORRADO, f"Cliente eliminado (id {cliente.pk})")
-        rgpd.eliminar(cliente)
-        messages.success(request, _("Cliente eliminado definitivamente."))
+        else:
+            messages.success(request, _("Cliente eliminado definitivamente con todos sus datos."))
         return redirect("clientes:lista")
-
-    return _accion(request)
+    return render(request, "clientes/eliminar.html", {"cliente": cliente, "r": borrado.resumen_cliente(cliente)})
 
 
 # --- Importación por lotes (CSV) ---------------------------------------------------------------

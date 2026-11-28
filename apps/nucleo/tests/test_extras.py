@@ -116,13 +116,14 @@ class TestRGPD:
         assert eva.contacto_bloqueado
         assert RegistroAuditoria.objects.filter(accion="anonimizacion").exists()
 
-    def test_confirmacion_obligatoria(self, cliente_verificado, eva):
-        cliente_verificado.post(reverse("clientes:eliminar", args=[eva.pk]), {"confirmar_nombre": "otra"})
-        assert Cliente.objects.filter(pk=eva.pk).exists()
+    def test_eliminar_pide_confirmacion_antes(self, cliente_verificado, eva):
+        r = cliente_verificado.get(reverse("clientes:eliminar", args=[eva.pk]))
+        assert r.status_code == 200 and Cliente.objects.filter(pk=eva.pk).exists()
 
     def test_eliminar(self, cliente_verificado, eva):
-        cliente_verificado.post(reverse("clientes:eliminar", args=[eva.pk]), {"confirmar_nombre": "Eva Luna"})
+        cliente_verificado.post(reverse("clientes:eliminar", args=[eva.pk]))
         assert not Cliente.objects.filter(pk=eva.pk).exists()
+        assert not DatosSalud.objects.exists()
 
 
 class TestAjustesYPWA:

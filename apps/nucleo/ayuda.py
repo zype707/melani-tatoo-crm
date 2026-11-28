@@ -57,6 +57,8 @@ BOTONES = {
     "campana_reactivacion": ("enviar", _("Campaña de reactivación"), "normal"),
     "siguiente_cita": ("", _("Siguiente"), "normal"),
     "primeros_pasos": ("check", _("Primeros pasos"), "tarjeta"),
+    "estadisticas": ("flecha-der", _("Estadísticas"), "fantasma"),
+    "redes_sociales": ("redes", _("Redes sociales"), "fantasma"),
     # Agenda
     "vistas_agenda": (
         "semana",
@@ -135,7 +137,9 @@ BOTONES = {
     "anadir_lista": ("plus", _("Añadir a la lista"), "normal"),
     "exportar_datos": ("descargar", _("Exportar sus datos"), "normal"),
     "anonimizar": ("", _("Anonimizar"), "peligro"),
-    "eliminar_definitivamente": ("", _("Eliminar definitivamente"), "peligro"),
+    "eliminar_definitivamente": ("basura", _("Eliminar definitivamente"), "peligro"),
+    "eliminar_cliente": ("basura", _("Eliminar cliente"), "icono"),
+    "eliminar_tatuaje": ("basura", _("Eliminar tatuaje"), "icono"),
     "pedir_ideas": ("ia", _("Pedir ideas"), "normal"),
     "nueva_sesion": ("plus", _("Nueva sesión"), "primario"),
     "subir_fotos": ("subir", _("Subir fotos"), "normal"),
@@ -163,6 +167,12 @@ BOTONES = {
     ),
     "publicar_catalogo": ("externo", _("Publicar catálogo"), "normal"),
     "ocultar_catalogo": ("", _("Ocultar catálogo"), "fantasma"),
+    "ver_estadisticas": ("grafico", _("Ver estadísticas"), "fantasma"),
+    "periodo_visitas": (
+        "",
+        format_lazy("{} · {} · {} · {}", _("7 días"), _("30 días"), _("90 días"), _("Desde el principio")),
+        "pestana",
+    ),
     # Finanzas
     "mes_anterior_siguiente": ("flecha-izq", _("Mes anterior / siguiente"), "icono"),
     "ingreso": ("plus", _("Ingreso"), "normal"),
@@ -180,6 +190,8 @@ BOTONES = {
     "registro_actividad": ("escudo", _("Registro de actividad"), "fantasma"),
     "cambiar_contrasena": ("", _("Cambiar contraseña"), "normal"),
     "mostrar_ayudas": ("bombilla", _("Mostrar ayudas en pantalla"), "normal"),
+    "guardar_enlace": ("check", _("Guardar enlace"), "normal"),
+    "quitar": ("x", _("Quitar"), "fantasma"),
 }
 
 
@@ -285,6 +297,14 @@ PANTALLAS = [
                 "primeros_pasos",
                 _("Mientras configuras la app, una lista te dice qué falta. Desaparece al completarla o al cerrarla."),
             ),
+            Boton(
+                "estadisticas",
+                _(
+                    "«Tus enlaces · 30 días»: cuánta gente abre tu enlace de reservas y tu catálogo (entradas y "
+                    "personas únicas). Ábrelo para ver el gráfico por días."
+                ),
+            ),
+            Boton("redes_sociales", _("Si pusiste el enlace en «Mi cuenta», abre tu panel de redes en otra pestaña.")),
         ),
         (
             _("Empieza el día aquí: si «Mensajes por enviar» está en amarillo, ve primero a la bandeja."),
@@ -620,9 +640,23 @@ PANTALLAS = [
             Boton("anadir_lista", _("La apunta en la lista de espera.")),
             Boton("pedir_ideas", _("La IA sugiere cómo retomar el contacto con quien no tiene citas.")),
             Boton("exportar_datos", _("Descarga un .zip con todos sus datos, fotos y PDFs (derecho de acceso).")),
-            Boton("anonimizar", _("Borra sus datos personales y conserva importes y consentimientos el plazo legal.")),
             Boton(
-                "eliminar_definitivamente", _("Borra la ficha entera. Solo si no hay consentimientos que conservar.")
+                "eliminar_cliente",
+                _(
+                    "Borra la ficha con todo lo suyo: tatuajes, fotos, citas, mensajes, solicitudes y consentimientos. "
+                    "Antes te enseña qué se va a borrar."
+                ),
+                propietaria=True,
+            ),
+            Boton(
+                "anonimizar",
+                _("Borra sus datos personales y conserva su historial (citas, importes) sin nombre."),
+                propietaria=True,
+            ),
+            Boton(
+                "eliminar_definitivamente",
+                _("Lo mismo que la papelera de arriba: borra la ficha entera tras enseñarte el resumen."),
+                propietaria=True,
             ),
         ),
         (_("Los datos de salud nunca se envían a la IA."),),
@@ -649,9 +683,56 @@ PANTALLAS = [
             Boton("editar", _("Cambia los datos o márcalo como terminado.")),
             Boton("subir_fotos", _("Sube varias fotos a la vez. Se les quita la ubicación GPS.")),
             Boton("borrar", _("Borra una foto.")),
+            Boton(
+                "eliminar_tatuaje",
+                _("Borra el tatuaje con sus fotos, sus sesiones y sus mensajes. Antes te enseña qué se va a borrar."),
+            ),
         ),
         (_("La fecha de fin se usa para felicitar el aniversario del tatuaje."),),
         ("clientes:tatuaje", "clientes:tatuaje_nuevo", "clientes:tatuaje_editar"),
+        "clientes",
+    ),
+    Pantalla(
+        "eliminar_cliente",
+        _("Eliminar cliente"),
+        _(
+            "Último paso antes de borrar una ficha: te enseña todo lo que va a desaparecer y te deja elegir qué "
+            "hacer con sus cobros y con los consentimientos que la ley obliga a guardar."
+        ),
+        (
+            Boton(
+                "eliminar_definitivamente", _("Borra la ficha y todo lo que aparece en la lista. No se puede deshacer.")
+            ),
+            Boton("cancelar", _("Vuelve a la ficha sin borrar nada.")),
+        ),
+        (
+            _(
+                "Los cobros se quedan en Finanzas sin nombre, salvo que marques la casilla para borrarlos también: así "
+                "tus cuentas siguen cuadrando."
+            ),
+            _(
+                "Si tiene consentimientos dentro del plazo legal (2 años en Florida), se guardan aparte sin ningún otro "
+                "dato y se borran solos al vencer. Puedes borrarlos ya marcando la casilla, bajo tu responsabilidad."
+            ),
+            _("¿Quieres guardar una copia antes? Usa «Exportar sus datos» en la ficha."),
+        ),
+        ("clientes:eliminar",),
+        "clientes",
+        propietaria=True,
+    ),
+    Pantalla(
+        "eliminar_tatuaje",
+        _("Eliminar tatuaje"),
+        _("Último paso antes de borrar un tatuaje: te enseña qué fotos, sesiones y mensajes se van con él."),
+        (
+            Boton("eliminar_tatuaje", _("Borra el tatuaje y todo lo que aparece en la lista. No se puede deshacer.")),
+            Boton("cancelar", _("Vuelve al tatuaje sin borrar nada.")),
+        ),
+        (
+            _("La ficha del cliente y sus consentimientos firmados no se tocan."),
+            _("Los cobros siguen en la ficha y en Finanzas, salvo que marques la casilla para borrarlos también."),
+        ),
+        ("clientes:tatuaje_eliminar",),
         "clientes",
     ),
     Pantalla(
@@ -706,6 +787,10 @@ PANTALLAS = [
             Boton("renovar_enlace", _("Crea un enlace nuevo y anula el anterior (tendrás que cambiarlo en tu bio).")),
             Boton("cerrar_agenda", _("Deja de aceptar solicitudes; la página lo indica. Ábrela cuando quieras.")),
             Boton("abrir_agenda", _("Vuelve a aceptar solicitudes.")),
+            Boton(
+                "ver_estadisticas",
+                _("Debajo del enlace ves cuánta gente lo abrió en 30 días. Ábrelo para ver el gráfico por días."),
+            ),
         ),
         (_("Las pestañas separan las nuevas, las aceptadas sin fecha, las que ya tienen cita y las rechazadas."),),
         ("solicitudes:lista",),
@@ -730,6 +815,34 @@ PANTALLAS = [
         "solicitudes",
     ),
     Pantalla(
+        "visitas",
+        _("Visitas a tus enlaces"),
+        _(
+            "Cuánta gente abre tu enlace de reservas y tu catálogo de flash: entradas totales, personas únicas y "
+            "cuántas acabaron enviando una solicitud."
+        ),
+        (
+            Boton("periodo_visitas", _("Cambia el periodo de las cifras y del gráfico.")),
+            Boton(
+                "tarjeta_cifra",
+                _(
+                    "Entradas = veces que se abrió el enlace. Personas únicas = móviles u ordenadores distintos. "
+                    "Entradas por persona = cuánto vuelven a mirarlo."
+                ),
+            ),
+        ),
+        (
+            _(
+                "No cuentan tus propias visitas con la sesión iniciada ni las vistas previas que generan Instagram o "
+                "WhatsApp al pegar el enlace."
+            ),
+            _("Son cifras aproximadas: quien entra desde el móvil y desde el ordenador cuenta como dos personas."),
+            _("Si renuevas el enlace, las cifras siguen sumando: se cuentan por tipo de enlace, no por dirección."),
+        ),
+        ("panel:visitas",),
+        "solicitudes",
+    ),
+    Pantalla(
         "flash",
         _("Flash"),
         _("Tu catálogo de diseños flash: disponibles, reservados o vendidos. Puedes publicarlo en una página pública."),
@@ -739,6 +852,7 @@ PANTALLAS = [
             Boton("publicar_catalogo", _("Crea la página pública del catálogo para compartirla.")),
             Boton("ocultar_catalogo", _("La página deja de verse (no se borra nada).")),
             Boton("renovar_enlace", _("Crea un enlace nuevo y anula el anterior.")),
+            Boton("ver_estadisticas", _("Cuánta gente abre tu catálogo: entradas y personas únicas, por días.")),
         ),
         (_("Marca un diseño como «repetible» si lo tatúas más de una vez."),),
         ("catalogo:lista", "catalogo:nuevo", "catalogo:editar"),
@@ -802,10 +916,18 @@ PANTALLAS = [
     Pantalla(
         "cuenta",
         _("Mi cuenta"),
-        _("Tu nombre, tu contraseña y tus preferencias de ayuda."),
+        _("Tu nombre, tu contraseña, el enlace a tu panel de redes sociales y tus preferencias de ayuda."),
         (
             Boton("guardar", _("Guarda tu nombre.")),
             Boton("cambiar_contrasena", _("Cambia la contraseña (mínimo 12 caracteres).")),
+            Boton(
+                "guardar_enlace",
+                _(
+                    "Guarda el enlace de tu panel de redes (Meta Business Suite, Later, Metricool…). Aparece en el "
+                    "menú como «Redes sociales» (o el nombre que le pongas) y se abre en una pestaña nueva."
+                ),
+            ),
+            Boton("quitar", _("Quita el enlace de redes sociales del menú.")),
             Boton("mostrar_ayudas", _("Enciende o apaga las pistas que salen arriba de cada pantalla.")),
         ),
         (),
@@ -909,6 +1031,10 @@ CAPITULOS = [
             ),
             _(
                 "Cambia el idioma de la interfaz con [[idioma]]. Los mensajes a clientes van siempre en el idioma del estudio."
+            ),
+            _(
+                "**Tus redes a un clic:** en [[mi_cuenta]] pega el enlace del panel donde gestionas tus redes y tendrás "
+                "[[redes_sociales]] en el menú. Se abre en otra pestaña, sin cerrar el CRM."
             ),
             _(
                 "**Instálala como una app:** en el móvil, abre el menú del navegador y elige «Añadir a pantalla de "
@@ -1038,12 +1164,22 @@ CAPITULOS = [
                 "[[anadir_tatuaje]] (con fotos) o [[guardar_nota]]."
             ),
             _("Usa [[etiquetas]] para agrupar fichas. La etiqueta «VIP» se usa en las campañas."),
+            _(
+                "Para borrar un tatuaje con sus fotos y sesiones, ábrelo y pulsa [[eliminar_tatuaje]]. Antes verás "
+                "qué se va a borrar."
+            ),
+            Solo(
+                _(
+                    "Para borrar una ficha con todos sus datos, pulsa [[eliminar_cliente]] en la ficha. Verás la lista "
+                    "de lo que se borra y decides si los cobros y los consentimientos en plazo legal se van también."
+                )
+            ),
         ),
         _(
             "Sin consentimiento de promociones solo recibirá mensajes de servicio (recordatorios y cuidados), nunca "
             "felicitaciones ni campañas."
         ),
-        ("clientes", "importar", "ficha", "tatuaje"),
+        ("clientes", "importar", "ficha", "tatuaje", "eliminar_tatuaje", "eliminar_cliente"),
     ),
     Capitulo(
         "agenda",
@@ -1137,9 +1273,13 @@ CAPITULOS = [
             ),
             _("Usa [[responder_rapido]] para contestarle con un mensaje preparado."),
             _("¿Agenda llena? Pulsa [[cerrar_agenda]] y la página dejará de aceptar solicitudes hasta que la abras."),
+            _(
+                "**¿Cuánta gente entra?** En Hoy, en Solicitudes y en Flash ves las entradas y las personas únicas de "
+                "tus enlaces. Pulsa [[ver_estadisticas]] para el gráfico por días y cuántas acabaron pidiendo cita."
+            ),
         ),
         _("La página tiene protecciones contra spam y comprueba la edad mínima."),
-        ("solicitudes", "solicitud"),
+        ("solicitudes", "solicitud", "visitas"),
     ),
     Capitulo(
         "consentimiento",
@@ -1222,7 +1362,8 @@ CAPITULOS = [
             _("Pulsa [[crear_copia]] antes de un cambio grande, como una importación masiva."),
             _(
                 "Si una clienta pide sus datos, abre su ficha y pulsa [[exportar_datos]]. Si pide que la borres, usa "
-                "[[anonimizar]] (o [[eliminar_definitivamente]] si no tiene consentimientos que conservar)."
+                "[[eliminar_definitivamente]]: se borra todo y los consentimientos en plazo legal se guardan aparte "
+                "hasta que vencen. Con [[anonimizar]] conservas su historial sin datos personales."
             ),
             _("Consulta el [[registro_actividad]] para ver accesos, exportaciones y borrados."),
         ),
@@ -1289,6 +1430,21 @@ PREGUNTAS = [
         ),
     ),
     (
+        _("¿Cuenta como visita cuando yo abro mi enlace?"),
+        _(
+            "No, si lo abres con la sesión iniciada (por ejemplo, con el botón «Ver»). Tampoco cuentan las vistas "
+            "previas que generan Instagram o WhatsApp al pegar el enlace."
+        ),
+    ),
+    (
+        _("¿Puedo borrar a una clienta que firmó un consentimiento?"),
+        _(
+            "Sí. Se borra todo lo demás al momento y los consentimientos que la ley obliga a guardar (2 años en "
+            "Florida) se conservan aparte, sin ningún otro dato, hasta que vencen. Si aun así quieres borrarlos, "
+            "marca la casilla en la pantalla de confirmación."
+        ),
+    ),
+    (
         _("He cerrado las pistas y quiero volver a verlas."),
         _("Ve a «Mi cuenta» (o a este tutorial) y activa «Mostrar ayudas en pantalla»."),
     ),
@@ -1316,6 +1472,13 @@ GLOSARIO = [
         _("Permiso para enviarle felicitaciones y promociones. Se registra cuándo y cómo lo dio."),
     ),
     (_("Anonimizar"), _("Borrar los datos personales de una ficha conservando importes y documentos legales.")),
+    (
+        _("Entradas y personas únicas"),
+        _(
+            "Estadísticas de tus enlaces: cada vez que alguien abre el enlace es una entrada; cada móvil u ordenador "
+            "distinto, una persona única."
+        ),
+    ),
     (_("CSV"), _("Archivo de texto con una tabla (columnas separadas por comas). Lo exportan Excel y Google Sheets.")),
     (_("VIP"), _("Etiqueta para tus mejores clientes. Se puede asignar a mano o por gasto acumulado.")),
 ]

@@ -16,7 +16,8 @@
       <button data-ayuda="{% translate "Copia tu enlace de reservas para pegarlo en tu bio de Instagram." %}" type="button" class="btn" data-copiar="#url-reservas" data-copiado="{% translate "Enlace copiado. Pégalo en tu bio de Instagram." %}">{% icono "copiar" %} {% translate "Copiar" %}</button>
       <a data-ayuda="{% translate "Abre tu página de reservas como la ven tus clientas." %}" class="btn btn-fantasma" href="{{ url_publica }}" target="_blank" rel="noopener">{% icono "externo" %} {% translate "Ver" %}</a>
     </div>
-    <p class="texto-peq texto-suave">{% blocktranslate with caduca_en=enlace.caduca_en|date:"SHORT_DATE_FORMAT" count n=enlace.usos %}Caduca el {{ caduca_en }} · {{ n }} visita.{% plural %}Caduca el {{ caduca_en }} · {{ n }} visitas.{% endblocktranslate %}</p>
+    <p class="texto-peq texto-suave">{% blocktranslate with caduca_en=enlace.caduca_en|date:"SHORT_DATE_FORMAT" %}Caduca el {{ caduca_en }}.{% endblocktranslate %}</p>
+    {% include "panel/_visitas_enlace.html" with v=visitas %}
   {% else %}
     <p class="texto-suave">{% translate "Aún no tienes enlace público." %}</p>
   {% endif %}

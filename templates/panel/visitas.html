@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block titulo %}{% translate "Visitas a tus enlaces" %}{% endblock %}
+{% block contenido %}
+<header class="cabecera-pagina">
+  <div>
+    <span class="antetitulo">{% translate "Estadísticas" %}</span>
+    <h1>{% translate "Visitas a tus enlaces" %}</h1>
+  </div>
+</header>
+
+<nav class="chips espacio-abajo" aria-label="{% translate "Periodo" %}">
+  {% for clave, nombre in periodos %}
+    <a class="chip" href="?periodo={{ clave }}"{% if clave == periodo %} aria-current="page"{% endif %}><span{% if clave == periodo %} class="activo"{% endif %}>{{ nombre }}</span></a>
+  {% endfor %}
+</nav>
+
+<div class="pila-g">
+  {% for e in enlaces %}
+    <section class="bloque visitas-enlace" aria-labelledby="t-{{ e.proposito }}">
+      <div class="bloque-titulo">
+        <h2 id="t-{{ e.proposito }}">
+          {% if e.proposito == "reserva" %}{% icono "bandeja" %} {% translate "Enlace de reservas" %}{% else %}{% icono "flash" %} {% translate "Catálogo de flash" %}{% endif %}
+        </h2>
+        <span class="fila">
+          {% if e.enlace %}<span class="estado estado-ok">{% translate "Activo" %}</span>{% else %}<span class="estado">{% translate "Sin enlace" %}</span>{% endif %}
+          {% if e.proposito == "reserva" %}
+            <a href="{% url 'solicitudes:lista' %}">{% translate "Solicitudes" %} {% icono "flecha-der" %}</a>
+          {% else %}
+            <a href="{% url 'catalogo:lista' %}">{% translate "Flash" %} {% icono "flecha-der" %}</a>
+          {% endif %}
+        </span>
+      </div>
+
+      <div class="metricas metricas-4">
+        <div>
+          <span class="cifra">{{ e.entradas }}</span>
+          <span class="cifra-etiqueta">{% translate "Entradas" %}</span>
+          <span class="texto-peq texto-suave">{% blocktranslate with n=e.hoy.entradas %}{{ n }} hoy{% endblocktranslate %}</span>
+        </div>
+        <div>
+          <span class="cifra">{{ e.personas }}</span>
+          <span class="cifra-etiqueta">{% translate "Personas únicas" %}</span>
+          <span class="texto-peq texto-suave">{% blocktranslate with n=e.hoy.personas %}{{ n }} hoy{% endblocktranslate %}</span>
+        </div>
+        <div>
+          <span class="cifra cifra-peq">{% if e.por_persona %}{{ e.por_persona }}{% else %}—{% endif %}</span>
+          <span class="cifra-etiqueta">{% translate "Entradas por persona" %}</span>
+        </div>
+        <div>
+          <span class="cifra cifra-peq">{{ e.solicitudes }}</span>
+          <span class="cifra-etiqueta">{% if e.proposito == "reserva" %}{% translate "Solicitudes recibidas" %}{% else %}{% translate "Pidieron un flash" %}{% endif %}</span>
+          {% if e.conversion is not None %}<span class="texto-peq texto-suave">{% blocktranslate with conversion=e.conversion|porcentaje %}{{ conversion }} de las personas{% endblocktranslate %}</span>{% endif %}
+        </div>
+      </div>
+
+      <div class="bloque-pie">
+        {% if e.hay_datos %}
+          {% if e.proposito == "reserva" %}
+            {% include "componentes/grafico_barras.html" with g=e.grafico id="g-visitas-reserva" titulo=_("Entradas y personas únicas del enlace de reservas") %}
+          {% else %}
+            {% include "componentes/grafico_barras.html" with g=e.grafico id="g-visitas-catalogo" titulo=_("Entradas y personas únicas del catálogo") %}
+          {% endif %}
+        {% else %}
+          <p class="texto-suave">{% if e.enlace %}{% translate "Aún no hay visitas en este periodo. Comparte el enlace en tu bio o en tus historias." %}{% else %}{% translate "Crea el enlace y compártelo para empezar a ver visitas." %}{% endif %}</p>
+        {% endif %}
+      </div>
+    </section>
+  {% endfor %}
+</div>
+
+<div class="aviso espacio-arriba ancho-texto">
+  {% icono "ojo" %}
+  <div class="pila-p">
+    <p><strong>{% translate "Cómo se cuenta" %}</strong></p>
+    <p class="texto-peq">{% translate "Una entrada es cada vez que alguien abre el enlace (recargar la página también cuenta). Una persona única es un mismo móvil u ordenador: cuenta una sola vez aunque entre muchas veces." %}</p>
+    <p class="texto-peq texto-suave">{% translate "No cuentan tus propias visitas con la sesión iniciada ni las vistas previas que generan Instagram o WhatsApp al pegar el enlace. Son cifras aproximadas: quien entra desde el móvil y desde el ordenador cuenta como dos personas." %}</p>
+    {% if primera_visita %}<p class="texto-peq texto-suave">{% blocktranslate with fecha=primera_visita|date:"SHORT_DATE_FORMAT" %}Datos desde el {{ fecha }}.{% endblocktranslate %}</p>{% endif %}
+  </div>
+</div>
+{% endblock %}

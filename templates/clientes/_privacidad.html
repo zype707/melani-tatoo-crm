@@ -11,7 +11,7 @@
     <a data-ayuda="{% translate "Descarga un .zip con todos sus datos, fotos y PDFs." %}" class="btn btn-peq btn-bloque" href="{% url 'clientes:exportar' cliente.pk %}">{% icono "descargar" %} {% translate "Exportar sus datos" %}</a>
     {% if user.es_propietaria %}
       <button data-ayuda="{% translate "Borra sus datos personales y conserva importes y consentimientos el plazo legal." %}" type="button" class="btn btn-peq btn-peligro btn-bloque" data-abrir="dialogo-anonimizar">{% translate "Anonimizar" %}</button>
-      <button data-ayuda="{% translate "Borra la ficha entera. Solo si no hay consentimientos que conservar." %}" type="button" class="btn btn-peq btn-peligro btn-bloque" data-abrir="dialogo-eliminar">{% translate "Eliminar definitivamente" %}</button>
+      <a data-ayuda="{% translate "Borra la ficha con todos sus datos. Antes te enseña qué se va a borrar." %}" class="btn btn-peq btn-peligro btn-bloque" href="{% url 'clientes:eliminar' cliente.pk %}">{% icono "basura" %} {% translate "Eliminar definitivamente" %}</a>
     {% endif %}
   </div>
 </section>
@@ -23,15 +23,6 @@
     <p class="texto-peq">{% blocktranslate with retencion_consentimientos_anios=ajustes.retencion_consentimientos_anios %}Se borran nombre, contacto, salud, notas, fotos y mensajes. Se conservan los importes (contabilidad) y los consentimientos firmados durante el plazo legal ({{ retencion_consentimientos_anios }} años); después se borran solos.{% endblocktranslate %}</p>
     <div class="campo"><label for="conf-anon">{% blocktranslate with nombre_completo=cliente.nombre_completo %}Escribe «{{ nombre_completo }}» para confirmar{% endblocktranslate %}</label><input type="text" id="conf-anon" name="confirmar_nombre" autocomplete="off" required></div>
     <div class="dialogo-acciones"><button type="button" class="btn" data-cerrar>{% translate "Cancelar" %}</button><button type="submit" class="btn btn-solido">{% translate "Anonimizar" %}</button></div>
-  </form>
-</dialog>
-<dialog id="dialogo-eliminar" class="dialogo" aria-labelledby="t-elim">
-  <form method="post" action="{% url 'clientes:eliminar' cliente.pk %}" class="dialogo-cuerpo">
-    {% csrf_token %}
-    <h2 id="t-elim">{% translate "Eliminar definitivamente" %}</h2>
-    <p class="texto-peq">{% translate "Borra la ficha, sus citas, tatuajes, fotos y mensajes. No se puede deshacer. Si tiene consentimientos que hay que conservar por ley, no se permitirá: anonimiza en su lugar." %}</p>
-    <div class="campo"><label for="conf-elim">{% blocktranslate with nombre_completo=cliente.nombre_completo %}Escribe «{{ nombre_completo }}» para confirmar{% endblocktranslate %}</label><input type="text" id="conf-elim" name="confirmar_nombre" autocomplete="off" required></div>
-    <div class="dialogo-acciones"><button type="button" class="btn" data-cerrar>{% translate "Cancelar" %}</button><button type="submit" class="btn btn-solido">{% translate "Eliminar" %}</button></div>
   </form>
 </dialog>
 {% endif %}

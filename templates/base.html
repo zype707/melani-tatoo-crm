@@ -33,6 +33,11 @@
             {% if item.cuenta %}<span class="insignia" aria-label="{% blocktranslate with cuenta=item.cuenta %}{{ cuenta }} pendientes{% endblocktranslate %}">{{ item.cuenta }}</span>{% endif %}
           </a>
         {% endfor %}
+        {% if user.redes_url %}
+          <a class="nav-enlace nav-externo" href="{{ user.redes_url }}" target="_blank" rel="noopener noreferrer" data-ayuda="{% translate "Abre tu panel de redes sociales en una pestaña nueva. Cámbialo en «Mi cuenta»." %}">
+            {% icono "redes" %}<span>{{ user.redes_nombre|default:_("Redes sociales") }}</span>{% icono "externo" "icono-peq" %}<span class="solo-lectores">{% translate "(se abre en una pestaña nueva)" %}</span>
+          </a>
+        {% endif %}
       </nav>
       <div class="lateral-pie">
         <div class="lateral-ayuda">
@@ -51,6 +56,7 @@
     <header class="barra-superior">
       {% include "componentes/marca.html" %}
       <div class="fila">
+        {% if user.redes_url %}<a class="btn btn-peq btn-icono" href="{{ user.redes_url }}" target="_blank" rel="noopener noreferrer" aria-label="{{ user.redes_nombre|default:_("Redes sociales") }}">{% icono "redes" %}</a>{% endif %}
         <button type="button" class="btn btn-peq btn-icono btn-ayuda" data-abrir="dialogo-ayuda" aria-haspopup="dialog" aria-label="{% translate "Ayuda de esta pantalla" %}">{% icono "ayuda" %}</button>
         {% if nav.url_nueva_cita %}
           <a class="btn btn-primario btn-peq" href="{{ nav.url_nueva_cita }}">{% icono "plus" %}<span>{% translate "Cita" %}</span></a>
@@ -86,6 +92,9 @@
           {% if item.cuenta %}<span class="insignia">{{ item.cuenta }}</span>{% endif %}
         </a>
       {% endfor %}
+      {% if user.redes_url %}
+        <a class="nav-enlace nav-externo" href="{{ user.redes_url }}" target="_blank" rel="noopener noreferrer">{% icono "redes" %}<span>{{ user.redes_nombre|default:_("Redes sociales") }}</span>{% icono "externo" "icono-peq" %}<span class="solo-lectores">{% translate "(se abre en una pestaña nueva)" %}</span></a>
+      {% endif %}
       <a class="nav-enlace" href="{% url 'ayuda:inicio' %}"{% if request.resolver_match.namespace == "ayuda" %} aria-current="page"{% endif %}>{% icono "libro" %}<span>{% translate "Cómo usar" %}</span></a>
       <a class="nav-enlace" href="{% url 'cuentas:cuenta' %}">{% icono "usuario" %}<span>{% translate "Mi cuenta" %}</span></a>
       {% include "componentes/idioma.html" %}

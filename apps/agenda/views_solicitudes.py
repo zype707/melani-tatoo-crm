@@ -12,12 +12,13 @@ from apps.clientes.models import Cliente
 from apps.mensajeria import canales, variables
 from apps.mensajeria import servicios as mensajes
 from apps.mensajeria.models import Categoria, Plantilla
-from apps.nucleo import tokens
+from apps.nucleo import tokens, visitas
 from apps.nucleo.archivos import servir
 from apps.nucleo.decoradores import vista_publica
 from apps.nucleo.limites import limitar, superado
 from apps.nucleo.models import AjustesEstudio
 from apps.nucleo.red import ip_cliente
+from apps.nucleo.visitas import contar_visita
 
 from . import solicitudes
 from .forms import RechazoForm, SolicitudForm
@@ -59,6 +60,7 @@ def lista(request):
             "enlace": enlace,
             "url_publica": url,
             "ajustes": AjustesEstudio.obtener(),
+            "visitas": visitas.totales(tokens.EnlacePublico.Proposito.RESERVA, 30),
         },
     )
 
@@ -177,6 +179,7 @@ def imagen(request, pk, variante="completa"):
 
 @vista_publica
 @limitar("reserva", limite=5, ventana_segundos=3600)
+@contar_visita(tokens.EnlacePublico.Proposito.RESERVA)
 def reserva_publica(request, token):
     ajustes = AjustesEstudio.obtener()
     enlace = tokens.resolver(tokens.EnlacePublico.Proposito.RESERVA, token, contar_uso=request.method == "GET")

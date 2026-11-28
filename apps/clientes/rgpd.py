@@ -1,4 +1,4 @@
-"""Derechos de las personas: exportar, anonimizar o eliminar sus datos."""
+"""Derechos de las personas: exportar o anonimizar sus datos (el borrado definitivo está en borrado.py)."""
 
 import io
 import json
@@ -141,26 +141,3 @@ def anonimizar(c: Cliente) -> None:
     c.contacto_bloqueado = True
     c.anonimizado_en = timezone.now()
     c.save()
-
-
-def puede_eliminarse(c: Cliente) -> bool:
-    return not consentimientos_retenidos(c).exists()
-
-
-@transaction.atomic
-def eliminar(c: Cliente) -> None:
-    for t in c.tatuajes.all():
-        for f in t.fotos.all():
-            borrar_archivo(f.imagen)
-            borrar_archivo(f.miniatura)
-    for x in c.consentimientos.all():
-        borrar_archivo(x.pdf)
-        borrar_archivo(x.firma)
-    for s in c.solicitudes.all():
-        for i in s.imagenes.all():
-            borrar_archivo(i.imagen)
-            borrar_archivo(i.miniatura)
-        s.delete()
-    for cita_id in c.citas.values_list("pk", flat=True):
-        tokens.revocar(tokens.EnlacePublico.Proposito.CITA, cita_id)
-    c.delete()  # los pagos se conservan sin cliente (contabilidad)

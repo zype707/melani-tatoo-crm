@@ -26,7 +26,7 @@
   <div class="acciones-formulario">
     <button type="submit" class="btn btn-primario">{% icono "check" %} {% translate "Guardar" %}</button>
     <a class="btn btn-fantasma" href="{% if tatuaje %}{% url 'clientes:tatuaje' tatuaje.pk %}{% else %}{% url 'clientes:ficha' cliente.pk %}{% endif %}">{% translate "Cancelar" %}</a>
-    {% if tatuaje %}<button type="submit" name="borrar" value="1" class="btn btn-peligro empujar" data-confirmar="{% translate "Se borrará el tatuaje con todas sus fotos. Las citas y pagos se conservan." %}">{% icono "basura" %} {% translate "Eliminar" %}</button>{% endif %}
+    {% if tatuaje %}<a class="btn btn-peligro empujar" href="{% url 'clientes:tatuaje_eliminar' tatuaje.pk %}">{% icono "basura" %} {% translate "Eliminar" %}</a>{% endif %}
   </div>
 </form>
 {% endblock %}

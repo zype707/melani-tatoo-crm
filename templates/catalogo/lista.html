@@ -14,6 +14,7 @@
       <button data-ayuda="{% translate "Copia el enlace del catálogo público." %}" type="button" class="btn" data-copiar="#url-flash" data-copiado="{% translate "Enlace copiado." %}">{% icono "copiar" %} {% translate "Copiar" %}</button>
       <a data-ayuda="{% translate "Abre el catálogo como lo ven tus clientas." %}" class="btn btn-fantasma" href="{{ url_publica }}" target="_blank" rel="noopener">{% icono "externo" %} {% translate "Ver" %}</a>
     </div>
+    {% include "panel/_visitas_enlace.html" with v=visitas %}
   {% else %}
     <p class="texto-suave">{% translate "Publica una página con tus diseños disponibles; cada uno lleva a tu formulario de reserva con el diseño ya elegido." %}</p>
   {% endif %}

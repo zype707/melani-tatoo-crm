@@ -7,11 +7,12 @@ from django.utils.translation import gettext as _
 from django.views.decorators.cache import cache_control
 from django.views.decorators.http import require_POST
 
-from apps.nucleo import tokens
+from apps.nucleo import tokens, visitas
 from apps.nucleo.archivos import borrar_archivo, servir
 from apps.nucleo.decoradores import vista_publica
 from apps.nucleo.limites import limitar
 from apps.nucleo.models import AjustesEstudio
+from apps.nucleo.visitas import contar_visita
 
 from .forms import DisenoForm
 from .models import DisenoFlash
@@ -44,6 +45,7 @@ def lista(request):
             "enlace": enlace,
             "url_publica": url,
             "ajustes": AjustesEstudio.obtener(),
+            "visitas": visitas.totales(Proposito.CATALOGO, 30),
         },
     )
 
@@ -115,6 +117,7 @@ def _token_valido(token: str) -> bool:
 
 @vista_publica
 @limitar("catalogo", limite=120, ventana_segundos=600, metodos=("GET",))
+@contar_visita(Proposito.CATALOGO)
 def publico(request, token):
     ajustes = AjustesEstudio.obtener()
     enlace = tokens.resolver(Proposito.CATALOGO, token)

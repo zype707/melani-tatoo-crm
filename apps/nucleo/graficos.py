@@ -20,8 +20,21 @@ def _paso_bonito(maximo: float, marcas: int = 4) -> float:
     return 10 * magnitud
 
 
-def barras(etiquetas: list[str], series: list[dict], *, ancho: int = 640, alto: int = 220, resaltar: int | None = None):
-    """series = [{"nombre": "Ingresos", "valores": [..], "clase": "serie-a"}, ...]"""
+def barras(
+    etiquetas: list[str],
+    series: list[dict],
+    *,
+    ancho: int = 640,
+    alto: int = 220,
+    resaltar: int | None = None,
+    formato: str = "dinero",
+    cada: int = 1,
+):
+    """series = [{"nombre": "Ingresos", "valores": [..], "clase": "serie-a"}, ...]
+
+    formato: "dinero" (importes) o "numero" (recuentos). cada: rotula el eje X solo cada N grupos
+    (el último y el resaltado siempre), para que no se monten las etiquetas con muchos grupos.
+    """
     margen_izq, margen_der, margen_sup, margen_inf = 56, 8, 12, 28
     area_w = ancho - margen_izq - margen_der
     area_h = alto - margen_sup - margen_inf
@@ -59,6 +72,7 @@ def barras(etiquetas: list[str], series: list[dict], *, ancho: int = 640, alto: 
                 "x": round(margen_izq + i * grupo_w + grupo_w / 2, 2),
                 "barras": barras_grupo,
                 "resaltado": i == resaltar,
+                "en_eje": i % max(1, cada) == 0 or i == resaltar or i == n - 1,
             }
         )
     lineas = []
@@ -76,4 +90,5 @@ def barras(etiquetas: list[str], series: list[dict], *, ancho: int = 640, alto: 
         "lineas": lineas,
         "series": series,
         "etiqueta_y": alto - 8,
+        "formato": formato,
     }

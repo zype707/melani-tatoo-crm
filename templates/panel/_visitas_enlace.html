@@ -1,0 +1,5 @@
+<p class="visitas-linea texto-peq">
+  {% icono "grafico" %}
+  <span>{% translate "Últimos 30 días:" %} <strong>{% blocktranslate count n=v.entradas %}{{ n }} entrada{% plural %}{{ n }} entradas{% endblocktranslate %}</strong> · <strong>{% blocktranslate count n=v.personas %}{{ n }} persona única{% plural %}{{ n }} personas únicas{% endblocktranslate %}</strong></span>
+  <a href="{% url 'panel:visitas' %}" data-ayuda="{% translate "Cuánta gente abre tus enlaces: entradas totales y personas únicas, por días." %}">{% translate "Ver estadísticas" %}</a>
+</p>

@@ -24,6 +24,7 @@ urlpatterns = [
     path("<int:pk>/tatuajes/nuevo/", views.tatuaje_nuevo, name="tatuaje_nuevo"),
     path("tatuajes/<int:pk>/", views.tatuaje, name="tatuaje"),
     path("tatuajes/<int:pk>/editar/", views.tatuaje_editar, name="tatuaje_editar"),
+    path("tatuajes/<int:pk>/eliminar/", views.tatuaje_eliminar, name="tatuaje_eliminar"),
     path("tatuajes/<int:pk>/fotos/", views.subir_fotos, name="subir_fotos"),
     path("fotos/<int:pk>/", views.foto, name="foto"),
     path("fotos/<int:pk>/mini/", views.foto, {"variante": "mini"}, name="foto_mini"),

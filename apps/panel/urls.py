@@ -6,4 +6,5 @@ app_name = "panel"
 
 urlpatterns = [
     path("", views.inicio, name="inicio"),
+    path("visitas/", views.visitas, name="visitas"),
 ]

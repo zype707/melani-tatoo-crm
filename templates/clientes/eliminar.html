@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block titulo %}{% translate "Eliminar cliente" %}{% endblock %}
+{% block contenido %}
+<header class="cabecera-pagina">
+  <div>
+    <nav class="migas" aria-label="{% translate "Migas" %}"><a href="{% url 'clientes:lista' %}">{% translate "Clientes" %}</a><span>/</span><a href="{% url 'clientes:ficha' cliente.pk %}">{{ cliente.nombre_completo }}</a></nav>
+    <h1>{% translate "Eliminar cliente" %}</h1>
+  </div>
+</header>
+
+<form method="post" class="bloque confirmar-borrado ancho-formulario">
+  {% csrf_token %}
+  <div class="ficha-identidad">
+    <span class="avatar avatar-g">{{ cliente.nombre_completo|iniciales }}</span>
+    <div class="pila-p">
+      <h2>{{ cliente.nombre_completo }}</h2>
+      <p class="texto-suave">{% translate "Se borrará de forma definitiva, con todo lo suyo:" %}</p>
+    </div>
+  </div>
+
+  <ul class="lista-borrado">
+    <li>{% icono "usuario" %}<span>{% translate "Datos de contacto, salud, notas, etiquetas y preferencias de mensajes" %}</span></li>
+    {% if r.tatuajes %}<li>{% icono "aguja" %}<span>{% blocktranslate count n=r.tatuajes %}{{ n }} tatuaje{% plural %}{{ n }} tatuajes{% endblocktranslate %}{% if r.fotos %} · {% blocktranslate count n=r.fotos %}{{ n }} foto{% plural %}{{ n }} fotos{% endblocktranslate %}{% endif %}</span></li>{% endif %}
+    {% if r.citas %}<li>{% icono "agenda" %}<span>{% blocktranslate count n=r.citas %}{{ n }} cita{% plural %}{{ n }} citas{% endblocktranslate %}{% if r.citas_futuras %} · <strong>{% blocktranslate count n=r.citas_futuras %}{{ n }} todavía pendiente{% plural %}{{ n }} todavía pendientes{% endblocktranslate %}</strong>{% endif %}</span></li>{% endif %}
+    {% if r.mensajes %}<li>{% icono "mensajes" %}<span>{% blocktranslate count n=r.mensajes %}{{ n }} mensaje{% plural %}{{ n }} mensajes{% endblocktranslate %}</span></li>{% endif %}
+    {% if r.solicitudes %}<li>{% icono "bandeja" %}<span>{% blocktranslate count n=r.solicitudes %}{{ n }} solicitud de reserva con sus imágenes{% plural %}{{ n }} solicitudes de reserva con sus imágenes{% endblocktranslate %}</span></li>{% endif %}
+    {% if r.consentimientos %}<li>{% icono "firma" %}<span>{% blocktranslate count n=r.consentimientos %}{{ n }} consentimiento firmado (PDF y firma){% plural %}{{ n }} consentimientos firmados (PDF y firma){% endblocktranslate %}{% if r.retenidos %} · {% translate "mira el aviso de abajo" %}{% endif %}</span></li>{% endif %}
+  </ul>
+
+  {% if r.cobros.n %}
+    <div class="opcion-borrado">
+      <div class="campo-check">
+        <input type="checkbox" name="borrar_cobros" id="borrar-cobros" value="1">
+        <label for="borrar-cobros">{% blocktranslate count n=r.cobros.n with total=r.cobros.total|dinero %}Borrar también su cobro ({{ total }}) de Finanzas{% plural %}Borrar también sus {{ n }} cobros ({{ total }}) de Finanzas{% endblocktranslate %}</label>
+      </div>
+      <p class="texto-peq texto-suave">{% translate "Si no lo marcas, los importes se quedan en Finanzas sin nombre, para que tus cuentas sigan cuadrando." %}</p>
+    </div>
+  {% endif %}
+
+  {% if r.retenidos %}
+    <div class="aviso aviso-legal">
+      {% icono "escudo" %}
+      <div class="pila-p">
+        <p><strong>{% blocktranslate count n=r.retenidos with hasta=r.retenidos_hasta|date:"SHORT_DATE_FORMAT" %}{{ n }} consentimiento está dentro del plazo legal (hasta el {{ hasta }}).{% plural %}{{ n }} consentimientos están dentro del plazo legal (hasta el {{ hasta }}).{% endblocktranslate %}</strong></p>
+        <p class="texto-peq">{% blocktranslate with anios=ajustes.retencion_consentimientos_anios %}La normativa de Florida obliga a conservar los registros de clientes {{ anios }} años. Si no marcas la casilla, se guardan aparte, sin datos de contacto ni nada más, y se borran solos cuando vence el plazo.{% endblocktranslate %}</p>
+        <div class="campo-check">
+          <input type="checkbox" name="borrar_retenidos" id="borrar-retenidos" value="1">
+          <label for="borrar-retenidos">{% translate "Borrarlos también ahora (bajo mi responsabilidad)" %}</label>
+        </div>
+      </div>
+    </div>
+  {% endif %}
+
+  <p class="texto-peq texto-suave">{% translate "No se puede deshacer." %}{% if not cliente.anonimizado %} <a href="{% url 'clientes:exportar' cliente.pk %}">{% translate "Descarga antes sus datos" %}</a> {% translate "si quieres guardar una copia." %}{% endif %}</p>
+
+  <div class="acciones-formulario">
+    <button type="submit" class="btn btn-peligro-solido">{% icono "basura" %} {% translate "Eliminar definitivamente" %}</button>
+    <a class="btn btn-fantasma" href="{% url 'clientes:ficha' cliente.pk %}">{% translate "Cancelar" %}</a>
+  </div>
+</form>
+{% endblock %}

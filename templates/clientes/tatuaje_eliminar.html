@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block titulo %}{% translate "Eliminar tatuaje" %}{% endblock %}
+{% block contenido %}
+<header class="cabecera-pagina">
+  <div>
+    <nav class="migas" aria-label="{% translate "Migas" %}"><a href="{% url 'clientes:ficha' cliente.pk %}">{{ cliente.nombre_completo }}</a><span>/</span><a href="{% url 'clientes:tatuaje' tatuaje.pk %}">{{ tatuaje.titulo }}</a></nav>
+    <h1>{% translate "Eliminar tatuaje" %}</h1>
+  </div>
+</header>
+
+<form method="post" class="bloque confirmar-borrado ancho-formulario">
+  {% csrf_token %}
+  <div class="pila-p">
+    <h2>{{ tatuaje.titulo }}</h2>
+    <p class="texto-suave">{% blocktranslate with nombre=cliente.nombre_completo %}Tatuaje de {{ nombre }}. Se borrará de forma definitiva, con todo lo suyo:{% endblocktranslate %}</p>
+  </div>
+
+  <ul class="lista-borrado">
+    <li>{% icono "aguja" %}<span>{% translate "Sus datos: zona, estilo, medidas, precio y notas" %}</span></li>
+    {% if r.fotos %}<li>{% icono "camara" %}<span>{% blocktranslate count n=r.fotos %}{{ n }} foto{% plural %}{{ n }} fotos{% endblocktranslate %}</span></li>{% endif %}
+    {% if r.citas %}<li>{% icono "agenda" %}<span>{% blocktranslate count n=r.citas %}{{ n }} sesión en la agenda{% plural %}{{ n }} sesiones en la agenda{% endblocktranslate %}{% if r.citas_futuras %} · <strong>{% blocktranslate count n=r.citas_futuras %}{{ n }} todavía pendiente{% plural %}{{ n }} todavía pendientes{% endblocktranslate %}</strong>{% endif %}</span></li>{% endif %}
+    {% if r.mensajes %}<li>{% icono "mensajes" %}<span>{% blocktranslate count n=r.mensajes %}{{ n }} mensaje (cuidados, recordatorios…){% plural %}{{ n }} mensajes (cuidados, recordatorios…){% endblocktranslate %}</span></li>{% endif %}
+  </ul>
+
+  {% if r.cobros.n %}
+    <div class="opcion-borrado">
+      <div class="campo-check">
+        <input type="checkbox" name="borrar_cobros" id="borrar-cobros" value="1">
+        <label for="borrar-cobros">{% blocktranslate count n=r.cobros.n with total=r.cobros.total|dinero %}Borrar también su cobro ({{ total }}) de Finanzas{% plural %}Borrar también sus {{ n }} cobros ({{ total }}) de Finanzas{% endblocktranslate %}</label>
+      </div>
+      <p class="texto-peq texto-suave">{% translate "Si no lo marcas, los cobros siguen en la ficha del cliente y en Finanzas." %}</p>
+    </div>
+  {% endif %}
+
+  <p class="texto-peq texto-suave">{% translate "La ficha del cliente y sus consentimientos firmados no se tocan. No se puede deshacer." %}</p>
+
+  <div class="acciones-formulario">
+    <button type="submit" class="btn btn-peligro-solido">{% icono "basura" %} {% translate "Eliminar tatuaje" %}</button>
+    <a class="btn btn-fantasma" href="{% url 'clientes:tatuaje' tatuaje.pk %}">{% translate "Cancelar" %}</a>
+  </div>
+</form>
+{% endblock %}

@@ -52,11 +52,21 @@ def caducar_consentimientos() -> int:
     return n
 
 
+def borrar_fichas_vacias() -> int:
+    """Borra las fichas eliminadas que solo guardaban consentimientos en plazo legal, una vez caducados."""
+    from apps.clientes.borrado import fichas_vacias
+    from apps.clientes.models import Cliente
+
+    ids = list(fichas_vacias().values_list("pk", flat=True))
+    return Cliente.objects.filter(pk__in=ids).delete()[1].get("clientes.Cliente", 0) if ids else 0
+
+
 def limpiar_todo() -> dict:
     from apps.agenda.solicitudes import purgar_antiguas
 
     return {
         "solicitudes_purgadas": purgar_antiguas(30),
         "consentimientos_caducados": caducar_consentimientos(),
+        "fichas_vacias": borrar_fichas_vacias(),
         "archivos_huerfanos": borrar_huerfanos(),
     }
