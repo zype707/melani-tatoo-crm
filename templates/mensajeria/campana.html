@@ -3,7 +3,7 @@
 {% block contenido %}
 <header class="cabecera-pagina">
   <div><nav class="migas"><a href="{% url 'mensajeria:campanas' %}">{% translate "Campañas" %}</a></nav><h1>{{ campana.nombre }}</h1>
-    <p class="texto-suave">{{ segmento.nombre|default:campana.segmento }} · {{ campana.plantilla }}</p></div>
+    <p class="texto-suave">{{ segmento.nombre|default:campana.segmento }} · {{ campana.plantilla }}{% if campana.pide_datos %} · <span class="etiqueta etiqueta-mini">{% translate "Completar datos · no promocional" %}</span>{% endif %}</p></div>
   <span class="estado estado-xl {% if campana.estado == 'activa' %}estado-ok{% elif campana.estado == 'cancelada' %}estado-apagado{% endif %}">{{ campana.get_estado_display }}</span>
 </header>
 <div class="rejilla-cifras">
@@ -20,7 +20,7 @@
         <li class="fila-lista"><span class="fila-cuerpo"><span class="fila-titulo">{{ dia|fecha_larga|capfirst }}</span></span>
           <span class="barra-progreso" role="img" aria-label="{% blocktranslate with enviados=d.enviados total=d.total %}{{ enviados }} de {{ total }}{% endblocktranslate %}"><span style="width: {% widthratio d.enviados d.total 100 %}%"></span></span>
           <span class="numerico">{{ d.enviados }}/{{ d.total }}</span></li>
-      {% empty %}<li class="texto-suave">{% translate "Ningún cliente del segmento acepta promociones." %}</li>{% endfor %}
+      {% empty %}<li class="texto-suave">{% if campana.pide_datos %}{% translate "Nadie del segmento tiene un dato de contacto (o todos pidieron «no contactar»)." %}{% else %}{% translate "Ningún cliente del segmento acepta promociones." %}{% endif %}</li>{% endfor %}
     </ul>
   </section>
   <aside class="pila-g">

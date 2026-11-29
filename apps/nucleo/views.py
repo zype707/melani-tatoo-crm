@@ -256,26 +256,31 @@ def manifest(request):
 @vista_publica
 @require_GET
 def service_worker(request):
+    import hashlib
+
+    recursos = [
+        static(r)
+        for r in (
+            "css/app.css",
+            "js/app.js",
+            "js/mensajes.js",
+            "js/dictado.js",
+            "vendor/htmx-2.0.11.min.js",
+            "img/iconos.svg",
+            "img/icono-192.png",
+            "fuentes/archivo-latin-var.woff2",
+            "fuentes/atkinson-hyperlegible-latin-400-normal.woff2",
+            "fuentes/atkinson-hyperlegible-latin-700-normal.woff2",
+        )
+    ]
     respuesta = render(
         request,
         "nucleo/sw.js",
         {
-            "recursos": [
-                static(r)
-                for r in (
-                    "css/app.css",
-                    "js/app.js",
-                    "js/mensajes.js",
-                    "js/dictado.js",
-                    "vendor/htmx-2.0.11.min.js",
-                    "img/iconos.svg",
-                    "img/icono-192.png",
-                    "fuentes/archivo-latin-var.woff2",
-                    "fuentes/atkinson-hyperlegible-latin-400-normal.woff2",
-                    "fuentes/atkinson-hyperlegible-latin-700-normal.woff2",
-                )
-            ],
-            "version": settings.SITE_URL[-6:] + str(len(static("css/app.css"))),
+            "recursos": recursos,
+            # Cambia con cada versión de los estáticos: la caché vieja se borra al activar el nuevo SW.
+            "version": hashlib.sha256("|".join([settings.SITE_URL, *recursos]).encode()).hexdigest()[:12],
+            "icono": static("img/icono-192.png"),
         },
         content_type="application/javascript",
     )

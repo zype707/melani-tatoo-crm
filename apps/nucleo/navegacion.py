@@ -41,6 +41,13 @@ ITEMS = [
         "espacios": ["solicitudes"],
         "insignia": "solicitudes",
     },
+    {
+        "url": "notificaciones:lista",
+        "etiqueta": _("Avisos"),
+        "icono": "campana",
+        "espacios": ["notificaciones"],
+        "insignia": "avisos",
+    },
     {"url": "catalogo:lista", "etiqueta": _("Flash"), "icono": "flash", "espacios": ["catalogo"]},
     {
         "url": "finanzas:resumen",
@@ -68,7 +75,7 @@ def _url(nombre: str) -> str | None:
 
 
 def _contar(request) -> dict:
-    cuentas = {"mensajes": 0, "solicitudes": 0}
+    cuentas = {"mensajes": 0, "solicitudes": 0, "avisos": 0}
     try:
         from apps.mensajeria.servicios import contar_pendientes_hoy
 
@@ -81,6 +88,10 @@ def _contar(request) -> dict:
         cuentas["solicitudes"] = SolicitudReserva.objects.filter(estado=SolicitudReserva.Estado.NUEVA).count()
     except ImportError:
         pass
+    if getattr(request.user, "is_authenticated", False):
+        from apps.notificaciones.servicios import sin_leer
+
+        cuentas["avisos"] = sin_leer(request.user)
     return cuentas
 
 
@@ -113,4 +124,5 @@ def contadores(request) -> dict:
         "url_nueva_cita": _url("agenda:nueva"),
         "url_nuevo_cliente": _url("clientes:nuevo"),
         "url_buscar": _url("clientes:lista"),
+        "url_avisos": _url("notificaciones:lista"),
     }

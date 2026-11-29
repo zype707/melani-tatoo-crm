@@ -23,3 +23,5 @@ COPIAS_ROOT = Path(tempfile.mkdtemp(prefix="estudio-copias-test-"))
 OPENAI_API_KEY = ""
 TAREAS_SECRETO = "secreto-de-tests"
 SITE_URL = "https://estudio.test"
+NOTIFICACIONES_SEGUNDO_PLANO = False
+VAPID_PRIVATE_KEY = ""

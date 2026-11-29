@@ -5,7 +5,7 @@
 <header class="cabecera-pagina">
   <div>
     <nav class="migas" aria-label="{% translate "Migas" %}"><a href="{% url 'mensajeria:bandeja' %}">{% translate "Mensajes" %}</a></nav>
-    <h1>{% blocktranslate with nombre=m.cliente.nombre %}Enviar a {{ nombre }}{% endblocktranslate %}</h1>
+    <h1>{% blocktranslate with nombre=m.cliente.nombre_corto %}Enviar a {{ nombre }}{% endblocktranslate %}</h1>
   </div>
 </header>
 <div class="ancho-formulario pila-g">

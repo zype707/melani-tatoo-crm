@@ -1,5 +1,10 @@
 """Contenido inicial del estudio: plantillas, cuidados, fechas destacadas (EE. UU.)
-y tipos de cita. Se crea una sola vez con `manage.py inicializar_estudio`."""
+y tipos de cita. Se crea una sola vez con `manage.py inicializar_estudio`.
+
+Las categorías de plantilla añadidas después del primer despliegue (CATEGORIAS_NUEVAS) se crean
+también en estudios ya inicializados, una sola vez: si existe alguna plantilla de esa categoría
+(aunque esté desactivada), no se toca nada.
+"""
 
 from datetime import time
 
@@ -98,6 +103,15 @@ PLANTILLAS = [
         "algo nuevo o un retoque. Cuéntame tu idea aquí: {enlace_reserva}",
     ),
     (
+        "datos",
+        "Completa tus datos",
+        Categoria.DATOS,
+        False,
+        "¡Hola {nombre}! Te escribo de {estudio}. Estoy actualizando mi lista de clientes y me faltan algunos datos "
+        "tuyos (como tu cumpleaños, para tener un detalle contigo 🎂). ¿Me ayudas a completarlos? Es solo un minuto: "
+        "{enlace_datos}",
+    ),
+    (
         "campana",
         "Flash disponible",
         Categoria.CAMPANA,
@@ -176,6 +190,10 @@ CUIDADOS = [
     ("Retoque", 30, "retoque", True),
 ]
 
+# Categorías que llegaron con una actualización: su plantilla de partida se crea en cada despliegue
+# si el estudio aún no tiene ninguna de esa categoría.
+CATEGORIAS_NUEVAS = {Categoria.DATOS}
+
 FECHAS = [
     # nombre, regla, mes, dia, semana, dia_semana, ventana, plantilla, activa
     ("Año Nuevo", "fija", 1, 1, None, None, 1, "anio_nuevo", True),
@@ -207,6 +225,7 @@ def crear_predeterminados(idioma: str | None = None) -> dict:
     """Crea el contenido inicial en el idioma del estudio (IDIOMA / LANGUAGE_CODE)."""
     creado = {"plantillas": 0, "cuidados": 0, "fechas": 0, "tipos": 0, "horario": 0}
     if Plantilla.objects.exists():
+        creado["plantillas"] = crear_plantillas_nuevas(idioma)
         return creado
     plantillas, cuidados, fechas, tipos_traducidos = _en_idioma(idioma or settings.LANGUAGE_CODE)
     por_clave = {}
@@ -265,3 +284,16 @@ def crear_predeterminados(idioma: str | None = None) -> dict:
             HorarioLaboral.objects.create(dia_semana=dia, hora_inicio=time(11), hora_fin=time(19))
             creado["horario"] += 1
     return creado
+
+
+def crear_plantillas_nuevas(idioma: str | None = None) -> int:
+    """Estudios ya inicializados: crea la plantilla de partida de las categorías nuevas que les falten."""
+    plantillas, _c, _f, _t = _en_idioma(idioma or settings.LANGUAGE_CODE)
+    creadas = 0
+    for _clave, nombre, categoria, promo, texto in plantillas:
+        if categoria in CATEGORIAS_NUEVAS and not Plantilla.objects.filter(categoria=categoria).exists():
+            Plantilla.objects.create(
+                nombre=nombre, categoria=categoria, es_promocional=promo, cuerpo=texto, predeterminada=True
+            )
+            creadas += 1
+    return creadas

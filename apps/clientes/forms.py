@@ -7,7 +7,12 @@ from apps.nucleo.formularios import CampoImagenes, EntradaFecha, procesar_lista_
 from .models import Cliente, DatosSalud, Etiqueta, FotoTatuaje, NotaCliente, OrigenConsentimiento, Tatuaje
 from .servicios import normalizar_telefono
 
-ORIGENES_ALTA = [(k, v) for k, v in OrigenConsentimiento.choices if k != OrigenConsentimiento.PETICION_BAJA]
+# El alta «por su enlace de datos» solo la registra la propia página pública, no se elige a mano.
+ORIGENES_ALTA = [
+    (k, v)
+    for k, v in OrigenConsentimiento.choices
+    if k not in (OrigenConsentimiento.PETICION_BAJA, OrigenConsentimiento.DATOS)
+]
 
 
 class ClienteForm(forms.ModelForm):
@@ -63,8 +68,11 @@ class ClienteForm(forms.ModelForm):
         cambia_a_si = datos.get("marketing") and not (self.instance.pk and self.instance.marketing_consentimiento)
         if cambia_a_si and not datos.get("marketing_origen"):
             self.add_error("marketing_origen", _("Indica cómo dio su consentimiento (queda registrado)."))
-        if not datos.get("telefono") and not datos.get("email") and not datos.get("instagram"):
-            self.add_error("telefono", _("Añade al menos un dato de contacto."))
+        sin_contacto = not datos.get("telefono") and not datos.get("email") and not datos.get("instagram")
+        sin_nombre = not (datos.get("nombre") or "").strip() and not (datos.get("apellidos") or "").strip()
+        if sin_contacto and sin_nombre and not self.has_error("telefono"):
+            # Las fichas antiguas pueden tener solo el nombre o solo el teléfono, pero no nada.
+            self.add_error("nombre", _("Escribe al menos el nombre o un dato de contacto."))
         return datos
 
     def save(self, usuario=None):
@@ -314,3 +322,82 @@ class ConfirmarImportacionForm(forms.Form):
         required=False,
         help_text=_("Queda registrado en su historial. Sin consentimiento solo recibirán mensajes de servicio."),
     )
+
+
+class DatosPublicosForm(forms.Form):
+    """Lo que la clienta puede rellenar desde su enlace: solo los datos que su ficha tiene vacíos."""
+
+    nombre = forms.CharField(label=_("Tu nombre"), max_length=80)
+    apellidos = forms.CharField(label=_("Apellidos"), max_length=120, required=False)
+    telefono = forms.CharField(
+        label=_("Teléfono"), max_length=30, required=False, widget=forms.TextInput(attrs={"type": "tel"})
+    )
+    email = forms.EmailField(label=_("Email"), required=False)
+    instagram = forms.CharField(label=_("Instagram"), max_length=60, required=False, help_text=_("Sin la @."))
+    fecha_nacimiento = forms.DateField(
+        label=_("Fecha de nacimiento"),
+        required=False,
+        widget=EntradaFecha(),
+        help_text=_("Para felicitarte en tu cumpleaños."),
+    )
+    canal_preferido = forms.ChoiceField(
+        label=_("¿Por dónde prefieres que te escribamos?"),
+        choices=Cliente.Canal.choices,
+        widget=forms.RadioSelect,
+    )
+    acepta_promociones = forms.BooleanField(
+        label=_("Quiero recibir felicitaciones, novedades y huecos libres"),
+        required=False,
+        help_text=_("Puedes darte de baja cuando quieras."),
+    )
+    baja_promociones = forms.BooleanField(label=_("Ya no quiero recibir novedades ni promociones"), required=False)
+
+    CAMPOS_FICHA = ("nombre", "apellidos", "telefono", "email", "instagram", "fecha_nacimiento")
+
+    def __init__(self, *args, cliente: Cliente, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.cliente = cliente
+        for campo in self.CAMPOS_FICHA:  # lo que ya está guardado ni se enseña ni se puede cambiar
+            if getattr(cliente, campo):
+                del self.fields[campo]
+        if "nombre" in self.fields and cliente.apellidos:
+            self.fields["nombre"].label = _("Tu nombre de pila")
+        self.fields["canal_preferido"].initial = cliente.canal_preferido
+        if cliente.marketing_consentimiento:
+            del self.fields["acepta_promociones"]
+        else:
+            del self.fields["baja_promociones"]
+            if cliente.contacto_bloqueado:
+                del self.fields["acepta_promociones"]
+
+    @property
+    def ya_guardados(self) -> list[str]:
+        """Datos que ya tenemos (se muestran sin su valor, para que sepa que no hace falta repetirlos)."""
+        from .datos import ETIQUETAS
+
+        return [str(ETIQUETAS[c]) for c in self.CAMPOS_FICHA if c not in self.fields and c in ETIQUETAS]
+
+    def clean_nombre(self):
+        return " ".join(self.cleaned_data["nombre"].split())
+
+    def clean_apellidos(self):
+        return " ".join(self.cleaned_data.get("apellidos", "").split())
+
+    def clean_telefono(self):
+        return normalizar_telefono(self.cleaned_data.get("telefono", ""))
+
+    def clean_instagram(self):
+        from .importacion import _instagram
+
+        return _instagram(self.cleaned_data.get("instagram", ""))
+
+    def clean_fecha_nacimiento(self):
+        from django.utils import timezone
+
+        n = self.cleaned_data.get("fecha_nacimiento")
+        if n:
+            hoy = timezone.localdate()
+            edad = hoy.year - n.year - ((hoy.month, hoy.day) < (n.month, n.day))
+            if n > hoy or edad > 110:
+                raise forms.ValidationError(_("Revisa la fecha de nacimiento."))
+        return n

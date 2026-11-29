@@ -1,9 +1,9 @@
 {% extends "base.html" %}
-{% block titulo %}{% if cliente %}{% blocktranslate with nombre=cliente.nombre %}Editar {{ nombre }}{% endblocktranslate %}{% else %}{% translate "Nuevo cliente" %}{% endif %}{% endblock %}
+{% block titulo %}{% if cliente %}{% blocktranslate with nombre=cliente.nombre_corto %}Editar {{ nombre }}{% endblocktranslate %}{% else %}{% translate "Nuevo cliente" %}{% endif %}{% endblock %}
 {% block contenido %}
 <header class="cabecera-pagina">
   <div>
-    <nav class="migas" aria-label="{% translate "Migas" %}"><a href="{% url 'clientes:lista' %}">{% translate "Clientes" %}</a>{% if cliente %}<span>/</span><a href="{% url 'clientes:ficha' cliente.pk %}">{{ cliente.nombre }}</a>{% endif %}</nav>
+    <nav class="migas" aria-label="{% translate "Migas" %}"><a href="{% url 'clientes:lista' %}">{% translate "Clientes" %}</a>{% if cliente %}<span>/</span><a href="{% url 'clientes:ficha' cliente.pk %}">{{ cliente.nombre_corto }}</a>{% endif %}</nav>
     <h1>{% if cliente %}{% translate "Editar ficha" %}{% else %}{% translate "Nuevo cliente" %}{% endif %}</h1>
   </div>
 </header>

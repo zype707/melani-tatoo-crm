@@ -1,0 +1,43 @@
+{% extends "base_publica.html" %}
+{% block titulo %}{% translate "Completa tus datos" %}{% endblock %}
+{% block contenido %}
+<div class="pila-g">
+  <header class="reserva-cabecera">
+    <span class="texto-suave">{{ ajustes.nombre_artista|default:ajustes.nombre }}{% if ajustes.eslogan %} · {{ ajustes.eslogan }}{% endif %}</span>
+    <h1>{% if cliente.nombre %}{% blocktranslate with nombre=cliente.nombre %}Hola, {{ nombre }}{% endblocktranslate %}{% else %}{% translate "Completa tus datos" %}{% endif %}</h1>
+    <p>{% translate "Estoy poniendo al día mi lista de clientes. Rellena lo que quieras: solo te pido lo que me falta y no se comparte con nadie." %}</p>
+  </header>
+
+  <form method="post" class="pila-g" novalidate>
+    {% csrf_token %}
+    {% if form.errors %}
+      <div class="alerta" role="alert">{% icono "alerta" %}<p>{% translate "Revisa los campos marcados." %}</p></div>
+    {% endif %}
+
+    {% if form.nombre or form.apellidos or form.telefono or form.email or form.instagram or form.fecha_nacimiento %}
+    <section class="bloque" aria-labelledby="t-tu">
+      <div class="bloque-titulo"><h2 id="t-tu">{% translate "Sobre ti" %}</h2></div>
+      <div class="formulario-2">
+        {% if form.nombre %}{{ form.nombre.as_field_group }}{% endif %}
+        {% if form.apellidos %}{{ form.apellidos.as_field_group }}{% endif %}
+        {% if form.telefono %}{{ form.telefono.as_field_group }}{% endif %}
+        {% if form.email %}{{ form.email.as_field_group }}{% endif %}
+        {% if form.instagram %}{{ form.instagram.as_field_group }}{% endif %}
+        {% if form.fecha_nacimiento %}{{ form.fecha_nacimiento.as_field_group }}{% endif %}
+      </div>
+      {% if form.ya_guardados %}<p class="ayuda espacio-arriba">{% blocktranslate with lista=form.ya_guardados|join:", " %}Ya tengo tu {{ lista }}: no hace falta que lo repitas.{% endblocktranslate %}</p>{% endif %}
+    </section>
+    {% endif %}
+
+    <section class="bloque" aria-labelledby="t-contacto">
+      <div class="bloque-titulo"><h2 id="t-contacto">{% translate "Cómo te escribo" %}</h2></div>
+      {{ form.canal_preferido.as_field_group }}
+      {% if form.acepta_promociones %}{{ form.acepta_promociones.as_field_group }}{% endif %}
+      {% if form.baja_promociones %}{{ form.baja_promociones.as_field_group }}{% endif %}
+    </section>
+
+    <button type="submit" class="btn btn-primario btn-bloque">{% icono "check" %} {% translate "Guardar mis datos" %}</button>
+    <p class="ayuda">{% translate "Solo lo verá el estudio. Si algún dato ya guardado no es correcto, escríbenos y lo cambiamos." %}</p>
+  </form>
+</div>
+{% endblock %}

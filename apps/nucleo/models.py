@@ -47,6 +47,14 @@ class AjustesEstudio(models.Model):
     # Retención
     meses_inactividad = models.PositiveSmallIntegerField(_("Meses sin volver para considerar inactivo"), default=6)
     reactivaciones_por_dia = models.PositiveSmallIntegerField(_("Reactivaciones por día"), default=3)
+    datos_por_dia = models.PositiveSmallIntegerField(
+        _("Peticiones de datos por día"),
+        default=3,
+        help_text=_(
+            "Cada mañana, «Mensajes de hoy» te sugiere escribir a estas clientas con la ficha incompleta "
+            "(sin nombre o sin cumpleaños) para que la completen con su enlace. 0 = ninguna."
+        ),
+    )
     campana_por_dia = models.PositiveSmallIntegerField(_("Mensajes de campaña por día"), default=10)
     umbral_vip = models.DecimalField(_("Gasto acumulado para VIP"), max_digits=10, decimal_places=2, default=1500)
     recordatorio_dias_antes = models.PositiveSmallIntegerField(_("Recordar cita con (días)"), default=1)
@@ -147,6 +155,7 @@ class EnlacePublico(models.Model):
         RESERVA = "reserva", _("Solicitud de reserva")
         CATALOGO = "catalogo", _("Catálogo de flash")
         CITA = "cita", _("Gestión de cita")
+        DATOS = "datos", _("Completar datos")
 
     proposito = models.CharField(max_length=16, choices=Proposito.choices)
     token_hash = models.CharField(max_length=64, unique=True)

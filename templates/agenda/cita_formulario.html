@@ -3,7 +3,7 @@
 {% block contenido %}
 <header class="cabecera-pagina">
   <div>
-    <nav class="migas" aria-label="{% translate "Migas" %}"><a href="{% url 'agenda:calendario' %}">{% translate "Agenda" %}</a>{% if cita %}<span>/</span><a href="{% url 'agenda:detalle' cita.pk %}">{{ cita.cliente.nombre }}</a>{% endif %}</nav>
+    <nav class="migas" aria-label="{% translate "Migas" %}"><a href="{% url 'agenda:calendario' %}">{% translate "Agenda" %}</a>{% if cita %}<span>/</span><a href="{% url 'agenda:detalle' cita.pk %}">{{ cita.cliente.nombre_corto }}</a>{% endif %}</nav>
     <h1>{% if cita %}{% translate "Editar cita" %}{% else %}{% translate "Nueva cita" %}{% endif %}</h1>
   </div>
 </header>

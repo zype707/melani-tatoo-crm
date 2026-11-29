@@ -18,7 +18,9 @@ from django.utils import timezone
 
 APPS_NEGOCIO = ["nucleo", "clientes", "agenda", "mensajeria", "finanzas", "catalogo", "ia"]
 EXCLUIR_EXPORTACION = {"nucleo.enlacepublico"}
-APPS_COPIA = ["cuentas", *APPS_NEGOCIO]
+# La copia incluye además los avisos y los dispositivos suscritos (al restaurar con la misma SECRET_KEY,
+# las notificaciones siguen llegando); la exportación para la tatuadora no los necesita.
+APPS_COPIA = ["cuentas", *APPS_NEGOCIO, "notificaciones"]
 
 LEEME = """Exportación de {estudio} · {fecha}
 

@@ -3,7 +3,7 @@
 {% block contenido %}
 <div class="error-pagina pila">
   <p class="error-codigo">✓</p>
-  <h1>{% blocktranslate with nombre=cliente.nombre %}¡Gracias, {{ nombre }}!{% endblocktranslate %}</h1>
+  <h1>{% if cliente.nombre %}{% blocktranslate with nombre=cliente.nombre %}¡Gracias, {{ nombre }}!{% endblocktranslate %}{% else %}{% translate "¡Gracias!" %}{% endif %}</h1>
   <p>{% blocktranslate with firma=ajustes.firma %}Tu consentimiento está firmado y guardado. Devuelve el dispositivo a {{ firma }}.{% endblocktranslate %}</p>
   <p><a class="btn btn-primario" href="{% url 'clientes:ficha' cliente.pk %}">{% icono "flecha-der" %} {% translate "Volver a la ficha" %}</a></p>
   <p class="texto-peq texto-suave">{% blocktranslate with pk=c.pk hash_pdf=c.hash_pdf|slice:":16" %}Documento n.º {{ pk }} · huella SHA-256 {{ hash_pdf }}…{% endblocktranslate %}</p>

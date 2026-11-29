@@ -124,6 +124,18 @@
         {% if cliente.fecha_nacimiento %}<dt>{% translate "Cumpleaños" %}</dt><dd>{{ cliente.fecha_nacimiento|date:_("j \d\e F") }}</dd>{% endif %}
         <dt>{% translate "Prefiere" %}</dt><dd>{{ cliente.get_canal_preferido_display }}</dd>
       </dl>
+      {% if faltan %}
+        <div class="aviso espacio-arriba">{% icono "usuario" %}
+          <div class="pila-p">
+            <p class="texto-peq">{% blocktranslate with lista=faltan %}Le falta: {{ lista }}.{% endblocktranslate %}</p>
+            {% if puede_pedir_datos %}
+              <form method="post" action="{% url 'clientes:pedir_datos' cliente.pk %}">{% csrf_token %}
+                <button type="submit" class="btn btn-peq" data-ayuda="{% translate "Prepara un mensaje con un enlace personal para que ella misma complete su ficha. Solo se rellena lo que falta." %}">{% icono "enviar" %} {% translate "Pedirle sus datos" %}</button>
+              </form>
+            {% endif %}
+          </div>
+        </div>
+      {% endif %}
     </section>
 
     <section class="bloque" aria-labelledby="t-marketing">

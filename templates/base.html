@@ -17,7 +17,7 @@
   <script src="{% static 'js/dictado.js' %}" defer></script>
   {% block cabeza %}{% endblock %}
 </head>
-<body hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}' data-sw="/sw.js">
+<body hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}' data-sw="/sw.js"{% if push_clave %} data-push-clave="{{ push_clave }}" data-push-url="{% url 'notificaciones:suscribir' %}"{% endif %}>
   <a class="saltar" href="#principal">{% translate "Saltar al contenido" %}</a>
 
   <div class="app">
@@ -46,7 +46,7 @@
         </div>
         <p class="lateral-usuaria">{{ user.nombre }}</p>
         <a class="nav-enlace" href="{% url 'cuentas:cuenta' %}" {% nav_activo "cuentas" %}>{% icono "usuario" %}<span>{% translate "Mi cuenta" %}</span></a>
-        <form method="post" action="{% url 'cuentas:salir' %}">{% csrf_token %}
+        <form method="post" action="{% url 'cuentas:salir' %}" data-salir>{% csrf_token %}
           <button data-ayuda="{% translate "Cierra la sesión en este dispositivo." %}" type="submit" class="nav-enlace btn-fantasma btn-bloque">{% icono "salir" %}<span>{% translate "Salir" %}</span></button>
         </form>
         {% include "componentes/idioma.html" %}
@@ -58,6 +58,7 @@
       <div class="fila">
         {% if user.redes_url %}<a class="btn btn-peq btn-icono" href="{{ user.redes_url }}" target="_blank" rel="noopener noreferrer" aria-label="{{ user.redes_nombre|default:_("Redes sociales") }}">{% icono "redes" %}</a>{% endif %}
         <button type="button" class="btn btn-peq btn-icono btn-ayuda" data-abrir="dialogo-ayuda" aria-haspopup="dialog" aria-label="{% translate "Ayuda de esta pantalla" %}">{% icono "ayuda" %}</button>
+        {% if nav.url_avisos %}<a class="btn btn-peq btn-icono btn-avisos" href="{{ nav.url_avisos }}" aria-label="{% if nav.avisos %}{% blocktranslate count n=nav.avisos %}Avisos: {{ n }} sin ver{% plural %}Avisos: {{ n }} sin ver{% endblocktranslate %}{% else %}{% translate "Avisos" %}{% endif %}">{% icono "campana" %}{% if nav.avisos %}<span class="insignia">{{ nav.avisos }}</span>{% endif %}</a>{% endif %}
         {% if nav.url_nueva_cita %}
           <a class="btn btn-primario btn-peq" href="{{ nav.url_nueva_cita }}">{% icono "plus" %}<span>{% translate "Cita" %}</span></a>
         {% endif %}
@@ -98,7 +99,7 @@
       <a class="nav-enlace" href="{% url 'ayuda:inicio' %}"{% if request.resolver_match.namespace == "ayuda" %} aria-current="page"{% endif %}>{% icono "libro" %}<span>{% translate "Cómo usar" %}</span></a>
       <a class="nav-enlace" href="{% url 'cuentas:cuenta' %}">{% icono "usuario" %}<span>{% translate "Mi cuenta" %}</span></a>
       {% include "componentes/idioma.html" %}
-      <form method="post" action="{% url 'cuentas:salir' %}">{% csrf_token %}
+      <form method="post" action="{% url 'cuentas:salir' %}" data-salir>{% csrf_token %}
         <button type="submit" class="nav-enlace btn-fantasma btn-bloque">{% icono "salir" %}<span>{% translate "Salir" %}</span></button>
       </form>
     </div>

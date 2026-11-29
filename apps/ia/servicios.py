@@ -43,8 +43,23 @@ def estado() -> dict:
 def _comprobar() -> None:
     if not disponible():
         raise ErrorIA(_("El asistente de IA no está activado."), "no_configurada")
-    if usos_del_mes() >= AjustesEstudio.obtener().limite_ia:
+    limite = AjustesEstudio.obtener().limite_ia
+    if usos_del_mes() >= limite:
+        _avisar_cuota(limite)
         raise ErrorIA(_("Has llegado al límite mensual de consultas de IA. Puedes subirlo en Ajustes."), "cuota")
+
+
+def _avisar_cuota(limite: int) -> None:
+    """Un aviso a la propietaria la primera vez que se alcanza el límite cada mes."""
+    from apps.notificaciones import servicios as notificaciones
+
+    notificaciones.notificar(
+        "sistema",
+        {"evento": "ia_cuota", "detalle": str(limite)},
+        url="/ajustes/",
+        clave=f"ia-cuota:{timezone.localdate():%Y%m}",
+        solo_propietaria=True,
+    )
 
 
 def _ejecutar(funcion: str, usuario, llamada):

@@ -1,9 +1,9 @@
 {% extends "base.html" %}
-{% block titulo %}{% blocktranslate with nombre=cita.cliente.nombre %}Cerrar sesión de {{ nombre }}{% endblocktranslate %}{% endblock %}
+{% block titulo %}{% blocktranslate with nombre=cita.cliente.nombre_corto %}Cerrar sesión de {{ nombre }}{% endblocktranslate %}{% endblock %}
 {% block contenido %}
 <header class="cabecera-pagina">
   <div>
-    <nav class="migas" aria-label="{% translate "Migas" %}"><a href="{% url 'agenda:detalle' cita.pk %}">{% blocktranslate with nombre=cita.cliente.nombre %}Cita de {{ nombre }}{% endblocktranslate %}</a></nav>
+    <nav class="migas" aria-label="{% translate "Migas" %}"><a href="{% url 'agenda:detalle' cita.pk %}">{% blocktranslate with nombre=cita.cliente.nombre_corto %}Cita de {{ nombre }}{% endblocktranslate %}</a></nav>
     <h1>{% translate "¿Cómo fue la sesión?" %}</h1>
     <p class="texto-suave">{{ cita.tipo }} · {{ cita.inicio|fecha_larga }}{% if cita.tatuaje %} · {{ cita.tatuaje }}{% endif %}</p>
   </div>

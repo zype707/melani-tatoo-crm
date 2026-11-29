@@ -30,6 +30,7 @@ VARIABLES = {
     "dias_sesion": gettext_lazy("Días desde la sesión"),
     "fecha_destacada": gettext_lazy("Nombre de la fecha destacada"),
     "enlace_reserva": gettext_lazy("Enlace a tu página de reservas"),
+    "enlace_datos": gettext_lazy("Enlace para que la clienta complete sus datos"),
     "instagram": gettext_lazy("Tu Instagram (@usuario)"),
     "telefono_estudio": gettext_lazy("Teléfono del estudio"),
     "direccion": gettext_lazy("Dirección del estudio"),
@@ -41,17 +42,52 @@ def desconocidas(cuerpo: str) -> list[str]:
     return sorted({v for v in PATRON.findall(cuerpo or "") if v not in VARIABLES})
 
 
+# Variables que pueden quedar vacías sin que sea un error: una ficha importada solo con el teléfono
+# no tiene nombre, y «¡Hola {nombre}!» debe quedar «¡Hola!», no «¡Hola {nombre}!».
+VACIABLES = {"nombre", "nombre_completo"}
+_ESPACIO_ANTES = re.compile(r"[ \t]+([,.;:!?)…])")
+_ESPACIO_DESPUES = re.compile(r"([¡¿(])[ \t]+")
+_COMA_HUERFANA = re.compile(r"[,;:]+(?=[.!?…)])")
+_COMA_INICIAL = re.compile(r"^[ \t]*[,;:][ \t]*", re.MULTILINE)
+_ESPACIOS = re.compile(r"[ \t]{2,}")
+
+
+def limpiar_huecos(texto: str) -> str:
+    """Arregla la puntuación que queda al quitar una variable vacía.
+
+    «¡Hola !» → «¡Hola!» · «cumpleaños, !» → «cumpleaños!» · «, ya van dos semanas» → «Ya van dos semanas».
+    """
+    texto = _ESPACIO_ANTES.sub(r"\1", texto)
+    texto = _ESPACIO_DESPUES.sub(r"\1", texto)
+    texto = _COMA_HUERFANA.sub("", texto)
+    texto = _COMA_INICIAL.sub("", texto)
+    texto = _ESPACIOS.sub(" ", texto)
+    texto = "\n".join(linea.strip() for linea in texto.split("\n")).strip()
+    for i, c in enumerate(texto):  # mayúscula inicial si el texto empezaba por la variable
+        if c.isalpha():
+            return texto[:i] + c.upper() + texto[i + 1 :]
+        if c not in "¡¿\"«'":
+            break
+    return texto
+
+
 def renderizar(cuerpo: str, contexto: dict) -> str:
     """Sustituye las variables conocidas; las que falten se quedan tal cual
-    para que se vean en la vista previa y se puedan corregir."""
+    para que se vean en la vista previa y se puedan corregir (salvo el nombre, ver VACIABLES)."""
+    vaciadas = False
 
     def sustituir(m):
+        nonlocal vaciadas
         valor = contexto.get(m.group(1))
         if callable(valor):
             valor = valor()
+        if valor in (None, "") and m.group(1) in VACIABLES and m.group(1) in contexto:
+            vaciadas = True
+            return ""
         return m.group(0) if valor in (None, "") else str(valor)
 
-    return PATRON.sub(sustituir, cuerpo or "").strip()
+    texto = PATRON.sub(sustituir, cuerpo or "")
+    return limpiar_huecos(texto) if vaciadas else texto.strip()
 
 
 def _tiempo(desde: date, hasta: date) -> str:
@@ -73,6 +109,14 @@ def _enlace_reserva() -> str:
         return ""
 
 
+def _enlace_datos(cliente) -> str:
+    if not getattr(cliente, "pk", None):
+        return ""
+    from apps.clientes.datos import enlace_datos
+
+    return enlace_datos(cliente)
+
+
 def contexto(cliente, *, cita=None, tatuaje=None, fecha_destacada=None, hoy: date | None = None) -> dict:
     """Contexto de variables. Los valores costosos (enlaces) se calculan solo si se usan.
 
@@ -89,7 +133,7 @@ def _contexto(cliente, *, cita, tatuaje, fecha_destacada, hoy) -> dict:
     tatuaje = tatuaje or (cita.tatuaje if cita else None)
     datos = {
         "nombre": cliente.nombre,
-        "nombre_completo": cliente.nombre_completo,
+        "nombre_completo": cliente.nombre_real,
         "estudio": ajustes.nombre,
         "artista": ajustes.firma,
         "instagram": f"@{ajustes.instagram}" if ajustes.instagram else "",
@@ -97,6 +141,7 @@ def _contexto(cliente, *, cita, tatuaje, fecha_destacada, hoy) -> dict:
         "direccion": ajustes.direccion,
         "cuidados": ajustes.texto_cuidados,
         "enlace_reserva": _enlace_reserva,
+        "enlace_datos": lambda: _enlace_datos(cliente),
         "fecha_destacada": fecha_destacada.nombre if fecha_destacada else "",
     }
     if cita is not None:
@@ -135,6 +180,7 @@ def contexto_ejemplo() -> dict:
             "dias_sesion": 3,
             "fecha_destacada": _("Navidad"),
             "enlace_reserva": _enlace_reserva() or "https://tu-estudio.onrender.com/r/…",
+            "enlace_datos": f"{settings.SITE_URL}/d/…",
             "instagram": f"@{ajustes.instagram}" if ajustes.instagram else "@tuestudio",
             "telefono_estudio": ajustes.telefono or "(407) 555-0100",
             "direccion": ajustes.direccion or _("Calle Ejemplo 123"),

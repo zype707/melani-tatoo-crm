@@ -8,7 +8,7 @@
         <a role="gridcell" href="?vista=dia&fecha={{ d.dia|date:'Y-m-d' }}" class="cal-mes-dia{% if d.otro_mes %} otro-mes{% endif %}{% if d.hoy %} es-hoy{% endif %}{% if d.bloqueado %} bloqueado{% endif %}" aria-label="{% blocktranslate with dia=d.dia|fecha_larga count total=d.total %}{{ dia }}: {{ total }} cita{% plural %}{{ dia }}: {{ total }} citas{% endblocktranslate %}">
           <span class="cal-mes-num">{{ d.dia|date:"j" }}</span>
           {% for c in d.citas %}
-            <span class="cal-mes-cita tipo-{{ c.tipo.color }}{% if c.estado == 'solicitada' %} por-confirmar{% endif %}"><span class="numerico">{{ c.inicio|hora }}</span> {{ c.cliente.nombre }}</span>
+            <span class="cal-mes-cita tipo-{{ c.tipo.color }}{% if c.estado == 'solicitada' %} por-confirmar{% endif %}"><span class="numerico">{{ c.inicio|hora }}</span> {{ c.cliente.nombre_corto }}</span>
           {% endfor %}
           {% if d.mas %}<span class="texto-peq">{% blocktranslate with mas=d.mas %}+{{ mas }} más{% endblocktranslate %}</span>{% endif %}
           {% if d.total %}<span class="cal-mes-total">{{ d.total }}</span>{% endif %}

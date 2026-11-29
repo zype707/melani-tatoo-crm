@@ -1361,3 +1361,17 @@ dialog.panel-ayuda::backdrop { background: rgb(1 22 27 / 0.55); -webkit-backdrop
 .opcion-borrado .texto-peq { padding-left: calc(1.375rem + var(--e3)); }
 .aviso-legal { border-color: rgb(244 241 232 / 0.3); }
 .aviso-legal .campo-check { margin-top: var(--e2); }
+
+/* --- Notificaciones: campanita de la barra superior y centro de avisos --- */
+.btn-avisos { position: relative; }
+.btn-avisos .insignia {
+  position: absolute; top: -0.35rem; right: -0.35rem;
+  min-width: 1.15rem; height: 1.15rem; padding: 0 0.3rem; font-size: 0.65rem;
+}
+.notificacion .fila-sub { white-space: normal; }
+.notificacion-nueva .fila-titulo::after {
+  content: ""; display: inline-block; width: 0.5rem; height: 0.5rem; margin-left: 0.45rem;
+  border-radius: 50%; background: var(--amarillo); vertical-align: middle;
+}
+.notificacion-hora { flex: none; font-size: 0.8125rem; color: var(--texto-suave); white-space: nowrap; }
+.push-estado [data-push-mensaje] { margin: 0; }

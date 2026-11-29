@@ -31,3 +31,35 @@ self.addEventListener("fetch", (e) => {
     })));
   }
 });
+
+/* Notificaciones push (Web Push). El servidor envía {titulo, cuerpo, url, etiqueta, ts} cifrado:
+   el servicio push del navegador no puede leerlo. */
+const ICONO = "{{ icono|escapejs }}";
+
+self.addEventListener("push", (e) => {
+  let d = {};
+  try { d = e.data ? e.data.json() : {}; } catch (err) { d = { cuerpo: e.data ? e.data.text() : "" }; }
+  const opciones = {
+    body: d.cuerpo || "",
+    icon: ICONO,
+    data: { url: d.url || "/" },
+    timestamp: d.ts || Date.now(),
+  };
+  if (d.etiqueta) { opciones.tag = d.etiqueta; opciones.renotify = true; }
+  e.waitUntil(self.registration.showNotification(d.titulo || "{{ ajustes.nombre|escapejs }}", opciones));
+});
+
+self.addEventListener("notificationclick", (e) => {
+  e.notification.close();
+  const destino = new URL((e.notification.data && e.notification.data.url) || "/", self.location.origin);
+  if (destino.origin !== self.location.origin) return;  // solo se abren páginas de la propia app
+  e.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((ventanas) => {
+      const abierta = ventanas.find((v) => v.url.startsWith(self.location.origin) && "focus" in v);
+      if (abierta) {
+        return abierta.focus().then((v) => (v && "navigate" in v ? v.navigate(destino.href) : null)).catch(() => self.clients.openWindow(destino.href));
+      }
+      return self.clients.openWindow(destino.href);
+    })
+  );
+});

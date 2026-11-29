@@ -23,7 +23,14 @@ SECCIONES = {
     "legal": (_("Consentimiento"), ["texto_consentimiento", "retencion_consentimientos_anios"]),
     "retencion": (
         _("Fidelización"),
-        ["recordatorio_dias_antes", "meses_inactividad", "reactivaciones_por_dia", "campana_por_dia", "umbral_vip"],
+        [
+            "recordatorio_dias_antes",
+            "meses_inactividad",
+            "reactivaciones_por_dia",
+            "datos_por_dia",
+            "campana_por_dia",
+            "umbral_vip",
+        ],
     ),
     "ia": (_("Asistente IA"), ["ia_activa", "ia_tono", "ia_ejemplos", "ia_limite_mensual"]),
 }
@@ -45,6 +52,12 @@ def formulario_ajustes(seccion: str):
                 "ia_tono": forms.Textarea(attrs={"rows": 3}),
                 "ia_ejemplos": forms.Textarea(attrs={"rows": 8}),
             }
+
+        def clean_datos_por_dia(self):
+            n = self.cleaned_data["datos_por_dia"]
+            if n > 30:
+                raise forms.ValidationError(_("Como mucho 30 al día: así puedes atender cada respuesta."))
+            return n
 
         def clean_edad_minima(self):
             edad = self.cleaned_data["edad_minima"]

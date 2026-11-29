@@ -135,14 +135,22 @@ Atajos de teclado: <kbd>/</kbd> buscar · <kbd>n</kbd> nueva cita · <kbd>c</kbd
   - Eliminar: el borrado sencillo de arriba.
 - **Importación por lotes desde CSV** (*Clientes → Importar CSV*, solo propietaria), pensada para traer todas las clientas existentes antes de empezar:
   - Acepta lo que exportan Excel, Google Sheets, Numbers u otro CRM: UTF-8 (con o sin BOM) o Windows-1252, separador `,` `;` tabulador o `|` (se detecta solo) y títulos de columna en español o inglés, con o sin tildes (`Teléfono`, `phone`, `móvil`…). Hay una **plantilla descargable** en el idioma de la interfaz.
-  - Columnas: `nombre` (o `nombre_completo`), `apellidos`, `telefono`, `email`, `instagram`, `fecha_nacimiento`, `canal_preferido`, `origen`, `etiquetas`, `notas`, `acepta_promociones`, `no_contactar` y `cliente_desde` (conserva la antigüedad). Solo son obligatorios el nombre y un dato de contacto.
+  - Columnas: `nombre` (o `nombre_completo`), `apellidos`, `telefono`, `email`, `instagram`, `fecha_nacimiento`, `canal_preferido`, `origen`, `etiquetas`, `notas`, `acepta_promociones`, `no_contactar` y `cliente_desde` (conserva la antigüedad).
+  - **Ninguna columna es obligatoria y las celdas pueden ir vacías:** cada fila necesita, como mínimo, el nombre *o* un dato de contacto. Las fichas sin nombre se guardan como «Sin nombre · (407) 555-0123» (y los mensajes dicen «¡Hola!» en vez de «¡Hola {nombre}!»); las que no tienen contacto se guardan con un aviso. Solo da error una fila sin nombre ni contacto. Las filas sin nada en las columnas reconocidas se saltan.
+  - **Plantilla vacía** (`nombre_completo,telefono`, botón «Plantilla vacía (nombre y teléfono)», también en `docs/plantilla-clientes-vacia.csv`) para quien solo tiene nombres y teléfonos, además de la plantilla completa con ejemplos. Con `nombre_completo`, «Ana López» se separa en nombre y apellidos (y los mensajes dicen «¡Hola Ana!»). Al reimportar con «completar», una ficha que entró sin nombre recibe el nombre del archivo nuevo.
   - **Nada se guarda sin confirmar:** primero se ve una vista previa fila a fila (nuevas, ya existentes y con errores, con el motivo). Las filas con error se descargan en un CSV para corregirlas y volver a subirlas.
   - **Sin duplicados:** quien ya existe (mismo teléfono normalizado o email) se omite o, si se elige, solo se completan sus datos vacíos. También se detectan repeticiones dentro del archivo.
   - **Consentimiento con origen:** un «sí» en `acepta_promociones` solo se registra si se indica cómo se obtuvo (queda en su historial); si no, se importan sin promociones.
   - Todo en una transacción (5.000 fichas en ~1 s), con etiqueta opcional para el lote y registro en la auditoría. Límites: 2 MB y 5.000 filas por archivo.
+  - Al terminar, si hay fichas sin nombre o sin cumpleaños, ofrece crear una **campaña para pedirles sus datos** (ver abajo).
+- **Completar datos (fichas incompletas):** cada clienta puede rellenar su propia ficha desde un **enlace personal** (`/d/<token>/`, 256 bits, caduca a los 60 días). La página solo pide lo que falta (nombre, apellidos, teléfono, email, Instagram, cumpleaños), deja elegir el canal y apuntarse o darse de baja de promociones (queda registrado con origen «Enlace para completar sus datos»). **Nunca sobrescribe** lo que ya está guardado, así un enlace reenviado no sirve para cambiar los datos de nadie. Al guardar se añade una nota a su historial y llega un aviso (ver *Notificaciones*). Se pide de tres formas:
+  - botón **«Pedirle sus datos»** en la ficha (prepara el mensaje y abre WhatsApp/SMS);
+  - **campaña** con los segmentos «Les faltan datos» (sin nombre o sin cumpleaños) o «Sin nombre» y la plantilla «Completa tus datos» (`{enlace_datos}`): **no es promocional**, así que llega también a quien no aceptó promociones, nunca a quien pidió «no contactar»;
+  - **sugerencia diaria** en «Mensajes de hoy» (ver *Generadores diarios*).
+  - Filtro «Datos incompletos» en Clientes y tarjeta «Fichas incompletas» en Hoy.
 
 ### Mensajería
-- **Plantillas** con variables (`{nombre}`, `{fecha_cita}`, `{hora_cita}`, `{enlace_cita}`, `{enlace_reserva}`, `{tatuaje}`, `{aniversario}`, `{estudio}`, `{artista}`…). Las variables se validan, hay vista previa en vivo y una plantilla predeterminada por categoría. Vienen 21 plantillas de serie.
+- **Plantillas** con variables (`{nombre}`, `{fecha_cita}`, `{hora_cita}`, `{enlace_cita}`, `{enlace_reserva}`, `{enlace_datos}`, `{tatuaje}`, `{aniversario}`, `{estudio}`, `{artista}`…). Las variables se validan, hay vista previa en vivo y una plantilla predeterminada por categoría. Vienen 22 plantillas de serie (la de «Completar datos» se crea también en estudios ya desplegados, en el pre-deploy). Si la clienta no tiene nombre, `{nombre}` desaparece limpiamente («¡Hola!»).
 - **«Mensajes de hoy»:**
   - Bandeja diaria agrupada y filtrable por categoría, con prioridad.
   - Cada mensaje tiene vista previa editable y los botones WhatsApp, SMS/RCS, Copiar, Posponer, Descartar y Marcar enviado.
@@ -154,9 +162,10 @@ Atajos de teclado: <kbd>/</kbd> buscar · <kbd>n</kbd> nueva cita · <kbd>c</kbd
   - Oferta de retoque a los ~30 días.
   - Cumpleaños y aniversarios del tatuaje.
   - Reactivación de clientes inactivos, con cupo diario.
+  - **Peticiones de datos** (`generar_datos`): cada día sugiere escribir a unas pocas clientas con la ficha incompleta (Ajustes › Retención › «Peticiones de datos por día», 3 por defecto, 0 = desactivado). Primero las fichas sin nombre, luego las más antiguas; se salta a quien tiene una cita próxima y no repite con la misma clienta antes de 120 días.
   - Fechas destacadas y campañas.
 - **Fechas destacadas** editables. Hay 9 de serie adaptadas a EE. UU.: Año Nuevo, San Valentín, Día de la Madre (2.º domingo de mayo), Día del Padre (3.er domingo de junio), Día Nacional del Tatuaje (17 de julio), Halloween, Acción de Gracias (4.º jueves de noviembre), Navidad y Viernes 13 (desactivado).
-- **Segmentos automáticos:** inactivos, en riesgo, proyectos a medias, VIP, nuevos del mes, cumplen este mes y todos.
+- **Segmentos automáticos:** inactivos, en riesgo, proyectos a medias, VIP, nuevos del mes, cumplen este mes, todos, **les faltan datos** y **sin nombre**.
 - **Campañas escalonadas:** se elige el segmento, se ve el recuento en vivo y se reparte el envío en N mensajes por día hasta la fecha límite.
 - **Respeto absoluto del consentimiento y del canal.** La comprobación se hace tres veces:
   - al **generar** el mensaje;
@@ -165,6 +174,16 @@ Atajos de teclado: <kbd>/</kbd> buscar · <kbd>n</kbd> nueva cita · <kbd>c</kbd
 
   Los promocionales solo van a clientes con consentimiento. Los de servicio (recordatorios, cuidados) no lo necesitan. Las clientes bloqueadas o anonimizadas nunca reciben nada.
 - **Idempotencia:** cada mensaje tiene una clave única (`tipo:objeto:fecha`). Ejecutar la tarea diaria dos veces no duplica nada.
+
+### Notificaciones
+- **Avisos al momento** con notificaciones push estándar (Web Push con VAPID, cifradas de extremo a extremo) en Android, ordenador y iPhone/iPad (iOS 16.4+, con la app añadida a la pantalla de inicio):
+  - **solicitud de reserva nueva** (nombre y resumen de la idea);
+  - la clienta **confirma**, **cancela** (con recordatorio de que hay un hueco que ofrecer) o **pide cambiar** su cita desde su enlace;
+  - una clienta **completa sus datos** desde su enlace;
+  - **avisos del sistema** solo para la propietaria: la copia de seguridad nocturna falló, un generador de la bandeja falló o se alcanzó el límite mensual de IA.
+- **Resumen del día** a la hora que elija cada usuaria (7:00–22:00): citas de hoy (y la primera), mensajes por enviar (cuántos para pedir datos y de reactivación), solicitudes nuevas y citas sin confirmar. Solo si hay algo. Lo envía el cron horario `ink-mels-avisos`.
+- **Centro de avisos** (campanita, `/notificaciones/`) con los últimos avisos y número de no vistos; ahí se activa cada dispositivo, se prueba, se eligen qué avisos llegan, la hora del resumen y **ocultar nombres en la pantalla de bloqueo**. Lista de dispositivos con opción de quitar.
+- Sin configuración: la clave VAPID se deriva de `SECRET_KEY` (compartida por web y cron). Las suscripciones caducadas (404/410) se borran solas; al cerrar sesión, el navegador se da de baja; si cambia la clave, los navegadores se vuelven a suscribir al abrir la app. Solo se aceptan servicios push conocidos (FCM, Mozilla, Apple, Windows). El envío nunca bloquea ni rompe la acción que lo provoca (va en un hilo aparte en la web).
 
 ### Panel, finanzas y catálogo
 - **Hoy:**
@@ -439,6 +458,9 @@ Abre http://localhost:8000 y entra con ese usuario y contraseña (deja que el na
 | `IA_MODELO` | no | `gpt-6-luna` | Modelo de OpenAI. **Verifica el ID vigente** antes de desplegar (ver §17). |
 | `IA_LIMITE_MENSUAL` | no | `300` | Peticiones de IA al mes (también ajustable en Ajustes, sin superar este tope) |
 | `IA_TIMEOUT_SEGUNDOS` | no | `25` | |
+| `VAPID_PRIVATE_KEY` | no | vacío (se deriva de `SECRET_KEY`) | Clave propia para las notificaciones push (PEM o base64url de 32 bytes). Si cambia, los navegadores se vuelven a suscribir solos. |
+| `VAPID_CONTACTO` | no | `SITE_URL` | `mailto:…` o `https://…` para los servicios push (claim `sub`). |
+| `NOTIFICACIONES_SEGUNDO_PLANO` | no | `true` | Envía los push en un hilo aparte para no hacer esperar a quien provoca el aviso. |
 
 Ningún valor real va en el repositorio. `.env` está en `.gitignore`.
 
@@ -452,6 +474,7 @@ Todo se despliega en un plan de pago de Render con `render.yaml`. Guía detallad
 | `ink-mels-db` (PostgreSQL 17) | `0.1c-256mb` | Base de datos sin acceso desde internet, con recuperación a un momento dado |
 | `ink-mels-bandeja-diaria` (cron) | — | Prepara «Mensajes de hoy» cada mañana |
 | `ink-mels-mantenimiento` (cron) | — | Copia de seguridad y limpieza de archivos cada noche |
+| `ink-mels-avisos` (cron) | — | Cada hora: resumen del día de cada usuaria a su hora y limpieza de avisos antiguos |
 
 El disco persistente, el pre-deploy, los cron jobs y las copias de la base de datos necesitan planes de pago. Consulta los precios actuales en render.com/pricing.
 
@@ -460,19 +483,19 @@ El disco persistente, el pre-deploy, los cron jobs y las copias de la base de da
 1. Sube el proyecto a un repositorio privado de GitHub o GitLab.
 2. En Render: **New → Blueprint**, elige el repositorio y la rama. Render lee `render.yaml`.
 3. Render pide los valores marcados como `sync: false`:
-   - `SITE_URL` en los **tres** servicios, con el mismo valor. Usa `https://ink-mels.onrender.com` (o el nombre que asigne Render) o tu dominio propio.
+   - `SITE_URL` en los **cuatro** servicios, con el mismo valor. Usa `https://ink-mels.onrender.com` (o el nombre que asigne Render) o tu dominio propio.
    - `PROPIETARIA_USUARIO` y `PROPIETARIA_PASSWORD` en el web service: el usuario y la contraseña con los que entrarás.
    - `OPENAI_API_KEY` en el web service. Puedes dejarlo vacío.
 4. **Apply.** Render crea la base de datos y despliega el web service:
    - `build.sh` instala las dependencias con Python 3.13 (fijado en `.python-version`) y ejecuta `collectstatic`.
    - El pre-deploy aplica las migraciones, crea la tabla de caché, el contenido inicial y la cuenta de la propietaria.
    - Por último arranca Gunicorn. `SECRET_KEY` y `TAREAS_SECRETO` se generan solas y se comparten por el grupo `ink-mels-comun`.
-5. Si la URL final no coincide con la que pusiste, corrige `SITE_URL` en los tres servicios.
+5. Si la URL final no coincide con la que pusiste, corrige `SITE_URL` en los cuatro servicios.
 6. Entra en `SITE_URL` con tu usuario y contraseña y deja que el navegador la guarde (ver §12).
 7. **Dominio propio (opcional):**
    - Añádelo en *Settings → Custom Domains* del web service.
    - Configura el DNS como indica Render.
-   - Cambia `SITE_URL` al dominio nuevo en los tres servicios.
+   - Cambia `SITE_URL` al dominio nuevo en los cuatro servicios.
    - Los enlaces ya enviados con el dominio antiguo de Render siguen funcionando.
 8. Comprueba en *Logs* de cada cron que la primera ejecución termina bien. Puedes lanzarlas a mano con **Trigger Run**.
 
@@ -536,6 +559,7 @@ Todas son **idempotentes**: si se ejecutan dos veces el mismo día, no duplican 
 | `tareas_diarias` | cron → base de datos | Caduca los mensajes vencidos, descarta los que ya no están permitidos y genera recordatorios, cuidados, retoques, cumpleaños, aniversarios, reactivaciones (con cupo), fechas destacadas y tramos de campaña. Cierra las campañas terminadas. Limpia los enlaces caducados, las sesiones expiradas y los intentos de acceso antiguos. |
 | `copia_seguridad` | cron → web (disco) | Zip con todos los datos (incluidas las cuentas) y los archivos. Permisos `600`. Conserva las últimas 14. |
 | `limpiar_archivos` | cron → web (disco) | Purga las solicitudes rechazadas o de spam con más de 30 días y sus imágenes. Marca los consentimientos cuyo plazo de retención ha vencido. Borra los archivos huérfanos con más de 24 horas. |
+| `enviar_avisos` | cron horario → base de datos | Envía el «Resumen del día» a cada usuaria a la hora que eligió (una vez al día; se recupera hasta 3 h si el cron falla) y, a las 4:00, borra los avisos de hace más de 120 días. |
 
 En local:
 
@@ -631,7 +655,8 @@ Las pruebas cubren los caminos críticos:
 - **Subidas:** bombas de descompresión, falsos tipos y EXIF.
 - **Agenda:** solapes a nivel de base de datos.
 - **Reservas públicas:** honeypot y sello de tiempo.
-- **Clientes:** consentimiento firmado y PDF, anonimización y eliminación con retención, importación CSV (codificaciones, separadores, alias de columnas, fechas, duplicados, consentimiento y flujo completo).
+- **Clientes:** consentimiento firmado y PDF, anonimización y eliminación con retención, importación CSV (codificaciones, separadores, alias de columnas, fechas, duplicados, consentimiento, celdas vacías y flujo completo) y «Completar datos» (enlace que nunca sobrescribe, sugerencia diaria y campañas no promocionales).
+- **Notificaciones:** clave VAPID, firma real con pywebpush (sin red), preferencias, privacidad, solo propietaria, suscripciones caducadas, eventos (solicitud, cita, ficha, sistema, IA), resumen a la hora de cada usuaria y validación de los servicios push.
 - **Ayuda:** registro completo y traducido, panel por pantalla, pistas, preferencias y primeros pasos.
 - **Mensajería:** consentimiento en las tres comprobaciones, idempotencia de cada generador, campañas escalonadas, canales y variables.
 - **Finanzas:** CSV seguro.
@@ -649,6 +674,7 @@ Las pruebas cubren los caminos críticos:
 - **El modelo de IA** debe verificarse antes de desplegar (ver §17). Sin clave, el asistente simplemente no aparece.
 - **Las copias propias viven en el mismo disco** que los archivos: descarga una copia periódicamente.
 - **Zona horaria única.** Todo el estudio funciona en `TIME_ZONE`.
+- **Notificaciones en iPhone/iPad** solo con iOS 16.4 o posterior y con la app añadida a la pantalla de inicio desde Safari. Firefox para iOS y los navegadores con push desactivado (p. ej., Brave por defecto) no las reciben; el centro de avisos funciona igual.
 - **Textos legales de ejemplo:** los textos de consentimiento y privacidad incluidos son una base razonable, no un documento revisado por un abogado.
 
 ## 20. Hoja de ruta

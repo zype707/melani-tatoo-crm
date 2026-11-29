@@ -34,6 +34,12 @@
   {% if sin_antiguedad %}
     <div class="aviso">{% icono "reloj" %}<p class="texto-peq">{% translate "El archivo no trae la columna «cliente_desde»: estas fichas contarán como «Nuevos del mes» durante este mes (también en el segmento de campañas del mismo nombre). Si quieres conservar su antigüedad, añade esa columna con la fecha de su primera visita." %}</p></div>
   {% endif %}
+  {% if a.sin_nombre %}
+    <div class="aviso">{% icono "usuario" %}<p class="texto-peq">{% blocktranslate count n=a.sin_nombre %}{{ n }} ficha nueva no tiene nombre: se guardará como «Sin nombre · teléfono». Cuando termines, puedes enviarle un enlace para que complete sus datos.{% plural %}{{ n }} fichas nuevas no tienen nombre: se guardarán como «Sin nombre · teléfono». Cuando termines, puedes enviarles un enlace para que completen sus datos.{% endblocktranslate %}</p></div>
+  {% endif %}
+  {% if a.vacias %}
+    <div class="aviso">{% icono "ojo" %}<p class="texto-peq">{% blocktranslate count n=a.vacias %}{{ n }} fila no tiene nada en las columnas que se importan y se salta.{% plural %}{{ n }} filas no tienen nada en las columnas que se importan y se saltan.{% endblocktranslate %}</p></div>
+  {% endif %}
   {% if a.ignoradas %}
     <div class="aviso">{% icono "ojo" %}<p class="texto-peq">{% translate "Columnas que no reconozco y se ignoran:" %} {% for c in a.ignoradas %}<code>{{ c|default:"—" }}</code>{% if not forloop.last %}, {% endif %}{% endfor %}.</p></div>
   {% endif %}
@@ -76,7 +82,7 @@
         {% for f in nuevas %}
           <tr>
             <td class="num">{{ f.numero }}</td>
-            <td><strong>{{ f.nombre_completo }}</strong>{% for e in f.datos.etiquetas %} <span class="etiqueta etiqueta-mini">{{ e }}</span>{% endfor %}</td>
+            <td>{% if f.sin_nombre %}<span class="texto-suave">{% translate "Sin nombre" %}</span>{% else %}<strong>{{ f.nombre_completo }}</strong>{% endif %}{% for e in f.datos.etiquetas %} <span class="etiqueta etiqueta-mini">{{ e }}</span>{% endfor %}</td>
             <td class="texto-peq">{{ f.datos.telefono|telefono }}{% if f.datos.telefono and f.datos.email %}<br>{% endif %}{{ f.datos.email }}{% if f.datos.instagram %}<br>@{{ f.datos.instagram }}{% endif %}</td>
             <td class="texto-peq">
               {% if f.datos.fecha_nacimiento %}<span class="texto-suave">{% translate "Nace" %}</span> {{ f.datos.fecha_nacimiento|fecha_corta }}<br>{% endif %}
@@ -101,7 +107,7 @@
       <thead><tr><th class="num">{% translate "Fila" %}</th><th>{% translate "En el archivo" %}</th><th>{% translate "Ficha que ya tienes" %}</th></tr></thead>
       <tbody>
         {% for f in existentes %}
-          <tr><td class="num">{{ f.numero }}</td><td>{{ f.nombre_completo }}</td><td><a href="{% url 'clientes:ficha' f.existente_id %}" target="_blank" rel="noopener">{{ f.existente_nombre }}</a></td></tr>
+          <tr><td class="num">{{ f.numero }}</td><td>{% if f.sin_nombre %}{{ f.datos.telefono|telefono|default:"—" }}{% else %}{{ f.nombre_completo }}{% endif %}</td><td><a href="{% url 'clientes:ficha' f.existente_id %}" target="_blank" rel="noopener">{{ f.existente_nombre }}</a></td></tr>
         {% endfor %}
       </tbody>
     </table>

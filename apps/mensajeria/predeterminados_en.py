@@ -52,6 +52,12 @@ PLANTILLAS = {
         "Hi {nombre}! It's been a while. I have openings in the coming weeks if you're up for something new "
         "or a touch-up. Tell me your idea here: {enlace_reserva}",
     ),
+    "datos": (
+        "Complete your details",
+        "Hi {nombre}! This is {estudio}. I'm updating my client list and I'm missing a few of your details "
+        "(like your birthday, so I can send you a little something 🎂). Could you fill them in? It takes a minute: "
+        "{enlace_datos}",
+    ),
     "campana": (
         "Flash available",
         "Hi {nombre}! I have new flash designs available this month. Want me to send you the catalog? {enlace_reserva}",

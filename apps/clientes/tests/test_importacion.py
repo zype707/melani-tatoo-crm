@@ -70,9 +70,14 @@ class TestAnalisis:
         assert (a.filas[0].datos["nombre"], a.filas[0].datos["apellidos"]) == ("Ana", "López García")
         assert (a.filas[1].datos["nombre"], a.filas[1].datos["apellidos"]) == ("Bruno", "Díaz")
 
-    def test_sin_columna_nombre(self):
-        with pytest.raises(importacion.ArchivoInvalido, match="nombre"):
-            analizar("telefono,email\n4075550123,a@b.com\n")
+    def test_sin_columna_que_identifique(self):
+        with pytest.raises(importacion.ArchivoInvalido, match="nombre ni la del teléfono"):
+            analizar("notas,etiquetas\nalgo,VIP\n")
+
+    def test_solo_columna_telefono(self):
+        a = analizar("telefono\n4075550123\n")
+        assert [f.estado for f in a.filas] == ["nueva"]
+        assert a.filas[0].sin_nombre and a.sin_nombre == 1
 
     def test_solo_cabecera(self):
         with pytest.raises(importacion.ArchivoInvalido):
@@ -94,18 +99,52 @@ class TestAnalisis:
 
     def test_errores_por_fila(self):
         a = analizar(
-            "nombre,telefono,email,fecha_nacimiento\n"
-            ",4075550123,,\n"  # sin nombre
-            "Bea,12,,\n"  # teléfono imposible
-            "Carla,,no-es-email,\n"  # email inválido
-            "Dani,,,\n"  # sin contacto
-            "Eva,4075550199,,31/31/1990\n"  # fecha imposible
-            "Fran,4075550188,,\n"  # correcta
+            "nombre,telefono,email,fecha_nacimiento,notas\n"
+            ",,,,solo una nota\n"  # ni nombre ni contacto
+            "Bea,12,,,\n"  # teléfono imposible
+            "Carla,,no-es-email,,\n"  # email inválido
+            "Eva,4075550199,,31/31/1990,\n"  # fecha imposible
+            "Fran,4075550188,,,\n"  # correcta
         )
-        assert [f.estado for f in a.filas] == ["error"] * 5 + ["nueva"]
-        assert "nombre" in a.filas[0].errores[0]
-        assert a.filas[3].errores == ["Falta un dato de contacto: teléfono, email o Instagram."]
+        assert [f.estado for f in a.filas] == ["error"] * 4 + ["nueva"]
+        assert "nombre ni ningún dato de contacto" in a.filas[0].errores[0]
         assert a.filas[1].numero == 3  # número de línea del archivo (la cabecera es la 1)
+
+    def test_campos_totalmente_vacios(self):
+        """Clientas antiguas: solo teléfono, solo nombre, o filas vacías en medio. Nada de eso es un error."""
+        a = analizar(
+            "nombre,telefono\n"
+            ",4075550123\n"  # solo teléfono
+            "Dani,\n"  # solo nombre
+            ",\n"  # fila vacía: se salta
+            "Eva,(407) 555-0199\n"
+        )
+        assert [f.estado for f in a.filas] == ["nueva", "nueva", "nueva"]
+        assert a.vacias == 0  # «,» es una fila sin valores: se ignora como una línea en blanco
+        assert "Sin nombre" in a.filas[0].avisos[0]
+        assert "no podrás escribirle" in a.filas[1].avisos[0]
+        r = importacion.importar(a)
+        assert r["creados"] == 3
+        sin_nombre = Cliente.objects.get(telefono="+14075550123")
+        assert sin_nombre.nombre == "" and sin_nombre.sin_nombre
+        assert Cliente.objects.get(nombre="Dani").telefono == ""
+
+    def test_filas_con_datos_solo_en_columnas_ignoradas(self):
+        a = analizar("nombre,telefono,columna_rara\nAna,4075550123,\n,,algo\n")
+        assert len(a.filas) == 1 and a.vacias == 1
+
+    def test_reimportar_fichas_sin_contacto_no_duplica(self):
+        importacion.importar(analizar("nombre\nDani Ruiz\n"))
+        a = analizar("nombre\nDani Ruiz\n")
+        assert a.filas[0].estado == "existe"
+
+    def test_completar_pone_el_nombre_que_faltaba(self):
+        importacion.importar(analizar("telefono\n4075550123\n"))
+        a = analizar("nombre_completo,telefono\nAna López,4075550123\n")
+        assert a.filas[0].estado == "existe"
+        importacion.importar(a, si_existe="completar")
+        c = Cliente.objects.get(telefono="+14075550123")
+        assert (c.nombre, c.apellidos) == ("Ana", "López")
 
     def test_duplicado_dentro_del_archivo(self):
         a = analizar("nombre,telefono\nAna,4075550123\nAna B,(407) 555-0123\n")
@@ -202,12 +241,12 @@ class TestVistas:
 
     def test_flujo_completo(self, cliente_verificado):
         assert cliente_verificado.get(reverse("clientes:importar")).status_code == 200
-        r = self.subir(cliente_verificado, CSV_BASICO + "Mal,,,\n", etiqueta_lote="lote 1")
+        r = self.subir(cliente_verificado, CSV_BASICO + "Mal,,12,,,,,\n", etiqueta_lote="lote 1")
         assert r.status_code == 302 and r["Location"] == reverse("clientes:importar_revisar")
         assert not Cliente.objects.exists()  # la revisión no guarda nada
 
         html = cliente_verificado.get(reverse("clientes:importar_revisar")).content.decode()
-        assert "Ana López" in html and "Falta un dato de contacto" in html
+        assert "Ana López" in html and "(12)" in html
         assert "Importar 2 clientes" in html
 
         errores = cliente_verificado.get(reverse("clientes:importar_errores"))
@@ -235,10 +274,37 @@ class TestVistas:
         assert r.status_code == 302
         assert not Cliente.objects.exists()
 
-    def test_archivo_sin_nombre_muestra_error(self, cliente_verificado):
-        r = self.subir(cliente_verificado, "telefono\n4075550123\n")
+    def test_archivo_sin_columnas_utiles_muestra_error(self, cliente_verificado):
+        r = self.subir(cliente_verificado, "notas\nalgo\n")
         assert r.status_code == 200
-        assert "No encuentro la columna del nombre" in r.content.decode()
+        assert "No encuentro la columna del nombre ni la del teléfono" in r.content.decode()
+
+    def test_solo_telefonos_y_luego_pedir_datos(self, cliente_verificado):
+        r = self.subir(cliente_verificado, "nombre,telefono\n,4075550123\nAna,4075550124\n")
+        assert r.status_code == 302
+        html = cliente_verificado.get(reverse("clientes:importar_revisar")).content.decode()
+        assert "no tiene nombre" in html and "Sin nombre" in html
+        cliente_verificado.post(reverse("clientes:importar_revisar"), {"confirmar": "1"})
+        assert Cliente.objects.count() == 2
+        html = cliente_verificado.get(reverse("clientes:importar_listo")).content.decode()
+        assert "Pídeles que completen sus datos" in html and "segmento=datos_incompletos" in html
+
+    def test_plantilla_vacia(self, cliente_verificado):
+        r = cliente_verificado.get(reverse("clientes:importar_plantilla") + "?vacia=1")
+        texto = r.content.decode("utf-8-sig")
+        assert texto.strip() == "nombre_completo,telefono"
+        assert "plantilla-clientes-vacia.csv" in r["Content-Disposition"]
+        # Rellenada como la rellenaría la artista: nombres a medias, teléfonos con cualquier formato
+        relleno = texto.strip() + "\nAna López,(407) 555-0123\n,4075550124\nMari,\n,\n"
+        a = analizar(relleno)
+        assert [f.estado for f in a.filas] == ["nueva"] * 3
+        assert a.filas[0].datos["nombre"] == "Ana" and a.filas[0].datos["apellidos"] == "López"
+
+    def test_la_plantilla_del_repo_es_la_misma(self):
+        from pathlib import Path
+
+        ruta = Path(__file__).resolve().parents[3] / "docs" / "plantilla-clientes-vacia.csv"
+        assert ruta.read_bytes().decode("utf-8") == importacion.plantilla_vacia_csv("es")
 
     def test_plantilla_se_puede_reimportar(self, cliente_verificado):
         r = cliente_verificado.get(reverse("clientes:importar_plantilla"))

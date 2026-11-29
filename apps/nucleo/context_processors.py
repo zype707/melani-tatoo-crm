@@ -15,7 +15,15 @@ def estudio(request):
         datos["nav"] = SimpleLazyObject(lambda: contadores(request))
         datos["ia_disponible"] = SimpleLazyObject(_ia_disponible)
         datos["ayuda_ctx"] = SimpleLazyObject(lambda: _ayuda(request))
+        datos["push_clave"] = _push_clave()
     return datos
+
+
+def _push_clave() -> str:
+    """Clave pública VAPID para que el navegador se suscriba a las notificaciones (vacía si no hay)."""
+    from apps.notificaciones.servicios import clave_publica
+
+    return clave_publica()
 
 
 def _ia_disponible():

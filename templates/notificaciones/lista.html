@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block titulo %}{% translate "Avisos" %}{% endblock %}
+{% block contenido %}
+<header class="cabecera-pagina">
+  <div>
+    <span class="antetitulo">{% translate "Notificaciones" %}</span>
+    <h1>{% translate "Avisos" %}</h1>
+    <p class="texto-suave">{% translate "Solicitudes nuevas, cambios en las citas, fichas completadas y tu resumen del día. Actívalos en cada dispositivo donde quieras recibirlos." %}</p>
+  </div>
+</header>
+
+<div class="rejilla-ficha">
+  <section class="bloque" aria-labelledby="t-recientes">
+    <div class="bloque-titulo"><h2 id="t-recientes">{% translate "Recientes" %}</h2></div>
+    {% if avisos %}
+      <ul class="lista">
+        {% for a in avisos %}
+          <li class="notificacion{% if a.nueva %} notificacion-nueva{% endif %}">
+            {% if a.n.url %}<a class="fila-lista" href="{{ a.n.url }}">{% else %}<div class="fila-lista">{% endif %}
+              <span class="avatar" aria-hidden="true">{% icono a.icono %}</span>
+              <span class="fila-cuerpo"><span class="fila-titulo">{{ a.titulo }}{% if a.nueva %}<span class="solo-lectores"> · {% translate "nuevo" %}</span>{% endif %}</span><span class="fila-sub">{{ a.cuerpo }}</span></span>
+              <time class="notificacion-hora" datetime="{{ a.n.creado_en|date:"c" }}">{{ a.n.creado_en|relativo|capfirst }} · {{ a.n.creado_en|hora }}</time>
+            {% if a.n.url %}</a>{% else %}</div>{% endif %}
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="texto-suave">{% translate "Todavía no hay avisos. Cuando una clienta envíe una solicitud, confirme o cancele su cita, o complete sus datos, aparecerá aquí." %}</p>
+    {% endif %}
+  </section>
+
+  <aside class="pila-g">
+    <section class="bloque push-estado" aria-labelledby="t-dispositivo" data-push-panel>
+      <div class="bloque-titulo"><h2 id="t-dispositivo">{% icono "campana" %} {% translate "Este dispositivo" %}</h2></div>
+      <div class="pila" aria-live="polite">
+        <p data-push-mensaje="cargando" class="texto-suave">{% translate "Comprobando…" %}</p>
+        <p data-push-mensaje="sin-clave" hidden>{% translate "Las notificaciones push no están disponibles en el servidor. Revisa la variable VAPID_PRIVATE_KEY en Render." %}</p>
+        <p data-push-mensaje="no-soportado" hidden>{% translate "Este navegador no puede recibir notificaciones. Prueba con Chrome, Edge, Firefox o Safari actualizados." %}</p>
+        <p data-push-mensaje="ios" hidden>{% translate "En iPhone o iPad: abre esta web en Safari, pulsa Compartir › «Añadir a pantalla de inicio» y entra desde ese icono. Después vuelve aquí y activa los avisos." %}</p>
+        <p data-push-mensaje="bloqueado" hidden>{% translate "Bloqueaste las notificaciones de esta web. Actívalas en los ajustes del navegador (el icono junto a la dirección) y recarga la página." %}</p>
+        <p data-push-mensaje="inactivo" hidden>{% translate "Este dispositivo no recibe avisos." %}</p>
+        <p data-push-mensaje="activo" hidden><span class="estado estado-ok">{% translate "Activados" %}</span> {% translate "Este dispositivo recibe avisos." %}</p>
+        <p data-push-mensaje="error" hidden class="texto-suave">{% translate "No se pudo completar. Vuelve a intentarlo en unos segundos." %}</p>
+        <div class="grupo-botones">
+          <button type="button" class="btn btn-primario" data-push-activar hidden data-ayuda="{% translate "Pide permiso al navegador y registra este dispositivo para recibir avisos." %}">{% icono "campana" %} {% translate "Activar avisos aquí" %}</button>
+          <button type="button" class="btn" data-push-probar hidden data-ayuda="{% translate "Envía una notificación de prueba a este dispositivo." %}">{% icono "enviar" %} {% translate "Probar" %}</button>
+          <button type="button" class="btn btn-fantasma" data-push-desactivar hidden data-ayuda="{% translate "Este dispositivo deja de recibir avisos. Los demás siguen igual." %}">{% translate "Desactivar" %}</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="bloque" aria-labelledby="t-preferencias">
+      <div class="bloque-titulo"><h2 id="t-preferencias">{% translate "Qué avisos quiero" %}</h2></div>
+      <form method="post" action="{% url 'notificaciones:preferencias' %}" class="formulario" novalidate>
+        {% csrf_token %}
+        {{ form }}
+        <div class="acciones-formulario"><button type="submit" class="btn btn-primario" data-ayuda="{% translate "Guarda qué avisos recibes y a qué hora llega el resumen." %}">{% icono "check" %} {% translate "Guardar" %}</button></div>
+      </form>
+    </section>
+
+    <section class="bloque" aria-labelledby="t-dispositivos">
+      <div class="bloque-titulo"><h2 id="t-dispositivos">{% translate "Dispositivos con avisos" %}</h2></div>
+      {% if dispositivos %}
+        <ul class="lista">
+          {% for d in dispositivos %}
+            <li class="fila-lista">
+              <span class="fila-cuerpo"><span class="fila-titulo">{{ d.dispositivo|default:_("Navegador") }}</span><span class="fila-sub">{% blocktranslate with fecha=d.creado_en|date:"SHORT_DATE_FORMAT" %}Desde el {{ fecha }}{% endblocktranslate %}{% if d.usado_en %} · {% blocktranslate with cuando=d.usado_en|relativo %}último aviso {{ cuando }}{% endblocktranslate %}{% endif %}</span></span>
+              <form method="post" action="{% url 'notificaciones:quitar' d.pk %}">{% csrf_token %}<button type="submit" class="btn btn-peq btn-fantasma btn-icono" aria-label="{% translate "Quitar este dispositivo" %}" data-ayuda="{% translate "Ese dispositivo deja de recibir avisos." %}">{% icono "basura" %}</button></form>
+            </li>
+          {% endfor %}
+        </ul>
+        <form method="post" action="{% url 'notificaciones:probar' %}" class="espacio-arriba">{% csrf_token %}<button type="submit" class="btn btn-peq" data-ayuda="{% translate "Envía una notificación de prueba a todos tus dispositivos." %}">{% icono "enviar" %} {% translate "Probar en todos" %}</button></form>
+      {% else %}
+        <p class="texto-suave">{% translate "Ninguno todavía. En el móvil es donde más útiles son." %}</p>
+      {% endif %}
+    </section>
+  </aside>
+</div>
+{% endblock %}

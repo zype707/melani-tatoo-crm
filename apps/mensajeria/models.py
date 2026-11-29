@@ -18,6 +18,7 @@ class Categoria(models.TextChoices):
     FECHA_DESTACADA = "fecha_destacada", _("Fecha destacada")
     CAMPANA = "campana", _("Campaña")
     REACTIVACION = "reactivacion", _("Reactivación")
+    DATOS = "datos", _("Completar datos")
     GENERAL = "general", _("Mensaje libre")
 
 
@@ -34,6 +35,7 @@ ICONOS = {
     Categoria.FECHA_DESTACADA: "estrella",
     Categoria.CAMPANA: "enviar",
     Categoria.REACTIVACION: "refrescar",
+    Categoria.DATOS: "usuario",
     Categoria.GENERAL: "mensajes",
 }
 PROMOCIONALES = {
@@ -227,6 +229,15 @@ class Campana(models.Model):
 
     def __str__(self):
         return self.nombre
+
+    @property
+    def pide_datos(self) -> bool:
+        """Campaña para que completen su ficha (plantilla «Completar datos»).
+
+        No es promocional: llega también a quien no aceptó promociones, pero nunca a quien pidió
+        «no contactar» ni a quien no tiene ningún dato de contacto.
+        """
+        return self.plantilla.categoria == Categoria.DATOS and not self.plantilla.es_promocional
 
 
 class MensajeQuerySet(models.QuerySet):

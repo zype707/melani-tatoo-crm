@@ -145,7 +145,11 @@ BOTONES = {
     "subir_fotos": ("subir", _("Subir fotos"), "normal"),
     "crear_etiqueta": ("plus", _("Crear"), "normal"),
     # Importación
-    "descargar_plantilla": ("descargar", _("Descargar plantilla"), "normal"),
+    "descargar_plantilla": ("descargar", _("Plantilla completa"), "fantasma"),
+    "plantilla_vacia": ("descargar", _("Plantilla vacía (nombre y teléfono)"), "normal"),
+    "pedir_datos": ("enviar", _("Pedirle sus datos"), "normal"),
+    "pedir_datos_panel": ("usuario", _("Pedir sus datos"), "normal"),
+    "crear_campana_datos": ("enviar", _("Crear campaña para pedir datos"), "primario"),
     "revisar_archivo": ("ojo", _("Revisar archivo"), "primario"),
     "descargar_errores": ("descargar", _("Descargar filas con error"), "normal"),
     "importar": ("check", _("Importar"), "primario"),
@@ -173,6 +177,13 @@ BOTONES = {
         format_lazy("{} · {} · {} · {}", _("7 días"), _("30 días"), _("90 días"), _("Desde el principio")),
         "pestana",
     ),
+    # Avisos (notificaciones)
+    "avisos": ("campana", _("Avisos"), "icono"),
+    "activar_avisos": ("campana", _("Activar avisos aquí"), "primario"),
+    "probar_aviso": ("enviar", _("Probar"), "normal"),
+    "desactivar_avisos": ("", _("Desactivar"), "fantasma"),
+    "probar_todos": ("enviar", _("Probar en todos"), "normal"),
+    "quitar_dispositivo": ("basura", _("Quitar este dispositivo"), "icono"),
     # Finanzas
     "mes_anterior_siguiente": ("flecha-izq", _("Mes anterior / siguiente"), "icono"),
     "ingreso": ("plus", _("Ingreso"), "normal"),
@@ -535,7 +546,13 @@ PANTALLAS = [
             Boton("ampliar_campana", _("Añade a quien entró en el segmento después de lanzarla.")),
             Boton("cancelar_campana", _("Descarta los mensajes de la campaña que aún no enviaste.")),
         ),
-        (_("Solo entran clientes que aceptaron promociones y no pidieron «no contactar»."),),
+        (
+            _("Solo entran clientes que aceptaron promociones y no pidieron «no contactar»."),
+            _(
+                "Excepción: las campañas con una plantilla de «Completar datos» (segmentos «Les faltan datos» y "
+                "«Sin nombre») no son promocionales y llegan a todas las clientas con algún dato de contacto."
+            ),
+        ),
         ("mensajeria:campanas", "mensajeria:campana_nueva", "mensajeria:campana"),
         "fidelizacion",
     ),
@@ -639,6 +656,13 @@ PANTALLAS = [
             Boton("firmar_consentimiento", _("Abre el modo tablet para firmar el consentimiento informado.")),
             Boton("anadir_lista", _("La apunta en la lista de espera.")),
             Boton("pedir_ideas", _("La IA sugiere cómo retomar el contacto con quien no tiene citas.")),
+            Boton(
+                "pedir_datos",
+                _(
+                    "Si le falta el nombre o el cumpleaños: prepara un mensaje con su enlace personal para que ella "
+                    "misma complete su ficha. Solo se rellena lo que falta."
+                ),
+            ),
             Boton("exportar_datos", _("Descarga un .zip con todos sus datos, fotos y PDFs (derecho de acceso).")),
             Boton(
                 "eliminar_cliente",
@@ -754,6 +778,12 @@ PANTALLAS = [
             "Trae tu lista de clientes de una vez desde un archivo CSV. Primero ves una vista previa; nada se guarda sin confirmar."
         ),
         (
+            Boton(
+                "plantilla_vacia",
+                _(
+                    "Un CSV vacío con dos columnas, nombre y teléfono, para tus clientas antiguas. Las dos pueden ir vacías."
+                ),
+            ),
             Boton("descargar_plantilla", _("Un CSV de ejemplo con todas las columnas. Rellénalo o úsalo de guía.")),
             Boton("revisar_archivo", _("Lee el archivo y te enseña qué entra, qué ya existe y qué tiene errores.")),
             Boton(
@@ -768,6 +798,11 @@ PANTALLAS = [
                 "Quien ya está (mismo teléfono o email) nunca se duplica: eliges dejar su ficha o completar lo que falte."
             ),
             _("Añade la columna «cliente_desde» para conservar su antigüedad."),
+            _(
+                "Las celdas pueden ir vacías: basta con el nombre o con el teléfono. Las fichas sin nombre se guardan "
+                "como «Sin nombre · teléfono» y al terminar puedes pulsar [[crear_campana_datos]]."
+            ),
+            _("En Excel, da formato de «Texto» a la columna del teléfono antes de pegar los números."),
         ),
         ("clientes:importar", "clientes:importar_revisar", "clientes:importar_listo"),
         "clientes",
@@ -935,6 +970,43 @@ PANTALLAS = [
         "empezar",
     ),
     Pantalla(
+        "avisos",
+        _("Avisos"),
+        _(
+            "Las notificaciones al momento: solicitudes nuevas, citas confirmadas, canceladas o que piden cambio, "
+            "fichas completadas y tu resumen del día. Se activan en cada dispositivo."
+        ),
+        (
+            Boton("avisos", _("La campanita de arriba: el número amarillo son los avisos que aún no has visto.")),
+            Boton(
+                "activar_avisos",
+                _("Pide permiso al navegador y registra este móvil u ordenador para recibir notificaciones."),
+            ),
+            Boton("probar_aviso", _("Envía una notificación de prueba a este dispositivo.")),
+            Boton("desactivar_avisos", _("Este dispositivo deja de recibir avisos. Los demás siguen igual.")),
+            Boton("guardar", _("Guarda qué avisos quieres, la hora del resumen y si se ocultan los nombres.")),
+            Boton("probar_todos", _("Envía una prueba a todos tus dispositivos.")),
+            Boton(
+                "quitar_dispositivo",
+                _("Ese dispositivo deja de recibir avisos (por ejemplo, un móvil que ya no usas)."),
+            ),
+        ),
+        (
+            _(
+                "En iPhone o iPad hace falta añadir la app a la pantalla de inicio desde Safari (Compartir › «Añadir "
+                "a pantalla de inicio») y activarlos entrando desde ese icono."
+            ),
+            _("El resumen del día solo llega si hay algo pendiente: citas, mensajes por enviar o solicitudes."),
+            _(
+                "Activa «Ocultar nombres» si otras personas ven tu pantalla de bloqueo: dirá «Tienes una solicitud "
+                "nueva» sin el nombre de la clienta."
+            ),
+            _("Al cerrar sesión en un dispositivo, deja de recibir avisos."),
+        ),
+        ("notificaciones:lista",),
+        "rutina",
+    ),
+    Pantalla(
         "tutorial",
         _("Cómo usar"),
         _("Este tutorial: empieza por «Primeros pasos» y consulta cualquier capítulo cuando lo necesites."),
@@ -1071,6 +1143,10 @@ CAPITULOS = [
             ),
             _(
                 "**Si alguien cancela,** ábrela desde el aviso y pulsa [[ofrecer]] junto a quien encaje de la lista de espera."
+            ),
+            _(
+                "**Activa los avisos en tu móvil** (campanita [[avisos]] › [[activar_avisos]]): te llegará una "
+                "notificación con cada solicitud nueva o cambio de cita, y el resumen del día a la hora que elijas."
             ),
         ),
         _(
@@ -1228,7 +1304,11 @@ CAPITULOS = [
             _("¿No es buen momento? [[posponer]]. ¿No tiene sentido enviarlo? [[descartar]]."),
             _("Para escribir a alguien fuera de la bandeja, usa [[escribir_mensaje]]."),
         ),
-        _("Si marcaste uno por error, pulsa [[deshacer]]."),
+        _(
+            "Cada día también te sugiere escribir a unas pocas clientas con la ficha incompleta (sin nombre o sin "
+            "cumpleaños) para que la completen con su enlace. Cuántas, en Ajustes › Retención. Si marcaste uno por "
+            "error, pulsa [[deshacer]]."
+        ),
         ("bandeja", "historial"),
     ),
     Capitulo(
@@ -1250,6 +1330,11 @@ CAPITULOS = [
             _(
                 "**Campañas:** pulsa [[nueva_campana]], elige el grupo (VIP, inactivos, cumpleaños del mes…), "
                 "la plantilla y cuántos por día, y pulsa [[lanzar_campana]]."
+            ),
+            _(
+                "**Recoger datos:** las tarjetas «Les faltan datos» y «Sin nombre» crean una campaña con la plantilla "
+                "«Completa tus datos». Cada mensaje lleva un enlace personal donde la clienta rellena lo que falta "
+                "(nombre, cumpleaños, email…) y, si quiere, acepta promociones."
             ),
         ),
         _(
@@ -1374,6 +1459,20 @@ CAPITULOS = [
 ]
 
 PREGUNTAS = [
+    (
+        _("Tengo clientas antiguas solo con el teléfono. ¿Puedo importarlas?"),
+        _(
+            "Sí. En Clientes › Importar pulsa «Plantilla vacía (nombre y teléfono)», pega tus datos (deja el nombre "
+            "en blanco si no lo tienes) y súbela. Después crea una campaña para pedirles sus datos."
+        ),
+    ),
+    (
+        _("¿Por qué no me llegan las notificaciones?"),
+        _(
+            "Abre Avisos en ese dispositivo y pulsa «Activar avisos aquí». Si el navegador las bloqueó, actívalas en "
+            "sus ajustes. En iPhone, añade antes la app a la pantalla de inicio desde Safari. Pulsa «Probar» para comprobarlo."
+        ),
+    ),
     (
         _("¿La app envía mensajes sola?"),
         _(

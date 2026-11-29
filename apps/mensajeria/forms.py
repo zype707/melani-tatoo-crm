@@ -1,4 +1,5 @@
 from django import forms
+from django.db.models import Q
 from django.utils.translation import gettext_lazy as _
 
 from apps.clientes.models import Cliente
@@ -131,8 +132,25 @@ class CampanaForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["plantilla"].queryset = Plantilla.objects.filter(es_promocional=True, activa=True)
+        # Promocionales (solo a quien las acepta) o «Completar datos» (no promocionales: a quien se pueda escribir)
+        self.fields["plantilla"].queryset = Plantilla.objects.filter(activa=True).filter(
+            Q(es_promocional=True) | Q(categoria=Categoria.DATOS)
+        )
+        self.fields["plantilla"].help_text = _(
+            "Las plantillas de «Completar datos» no son promocionales: llegan también a quien no aceptó "
+            "promociones (nunca a quien pidió «no contactar»)."
+        )
         self.fields["por_dia"].widget.attrs.update(min=1, max=50)
+
+    def clean(self):
+        datos = super().clean()
+        plantilla = datos.get("plantilla")
+        if plantilla and plantilla.categoria == Categoria.DATOS and "{enlace_datos}" not in plantilla.cuerpo:
+            self.add_error(
+                "plantilla",
+                _("Esta plantilla no lleva {enlace_datos}: sin el enlace, tus clientas no pueden completar su ficha."),
+            )
+        return datos
 
     def clean_por_dia(self):
         n = self.cleaned_data["por_dia"]

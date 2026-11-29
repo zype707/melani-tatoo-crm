@@ -181,9 +181,17 @@ def registrar(
     firma.seek(0)
 
     DatosSalud.objects.update_or_create(cliente=cliente, defaults=salud)
+    cambios = []
     if not cliente.fecha_nacimiento:
         cliente.fecha_nacimiento = fecha_nacimiento
-        cliente.save(update_fields=["fecha_nacimiento", "actualizado_en"])
+        cambios.append("fecha_nacimiento")
+    if cliente.sin_nombre and nombre.strip():
+        # Ficha importada solo con el teléfono: el nombre con el que firma completa la ficha.
+        partes = nombre.split()
+        cliente.nombre, cliente.apellidos = partes[0][:80], " ".join(partes[1:])[:120]
+        cambios += ["nombre", "apellidos"]
+    if cambios:
+        cliente.save(update_fields=[*cambios, "actualizado_en"])
     if acepta_marketing and not cliente.marketing_consentimiento:
         cliente.dar_consentimiento("presencial", usuario, "Casilla del consentimiento firmado")
 

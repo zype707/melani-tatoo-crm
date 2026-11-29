@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-26 14:06-0500\n"
+"POT-Creation-Date: 2026-11-29 13:22-0500\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -28,6 +28,22 @@ msgstr "Couldn't copy. Select the text and copy it by hand."
 #: static/js/app.js:315
 msgid "Sin conexión. Revisa tu red e inténtalo otra vez."
 msgstr "No connection. Check your network and try again."
+
+#: static/js/app.js:411
+msgid "Avisos activados en este dispositivo."
+msgstr "Notifications turned on for this device."
+
+#: static/js/app.js:420
+msgid "Notificación de prueba enviada."
+msgstr "Test notification sent."
+
+#: static/js/app.js:421
+msgid "No se pudo enviar. Desactiva y vuelve a activar los avisos."
+msgstr "Couldn't send it. Turn notifications off and on again."
+
+#: static/js/app.js:422
+msgid "No se pudo enviar la prueba."
+msgstr "Couldn't send the test."
 
 #: static/js/dictado.js:15
 msgid "Consejo: usa el micrófono del teclado de tu móvil para dictar."

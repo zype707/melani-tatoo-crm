@@ -9,6 +9,10 @@ Flujo en tres pasos, sin tocar la base de datos hasta el último:
 
 El análisis es determinista: la vista guarda el texto en la sesión y lo vuelve a analizar al
 confirmar, así la comprobación de duplicados se hace contra la base de datos de ese momento.
+
+Todas las columnas pueden ir vacías (fichas antiguas con solo el teléfono, o solo el nombre): una
+fila solo da error si no tiene ni nombre ni ningún dato de contacto, porque entonces no hay forma
+de reconocer a esa persona. Las filas sin nada en las columnas reconocidas se saltan sin más.
 """
 
 import csv
@@ -155,9 +159,23 @@ CABECERAS_PLANTILLA = {
     },
 }
 
+# Plantilla mínima vacía: para quien solo tiene el nombre (como lo tenga guardado) y el teléfono.
+# Se usa «nombre_completo» para que «Ana López» se separe en nombre y apellidos y los mensajes digan
+# «¡Hola Ana!»; si solo hay un nombre, va entero al nombre de pila.
+CABECERAS_PLANTILLA_VACIA = {
+    "es": ["nombre_completo", "telefono"],
+    "en": ["full_name", "phone"],
+}
+
 # Explicación de cada columna para la página de importación (misma clave que ALIAS).
 DESCRIPCION_COLUMNAS = [
-    ("nombre", True, gettext_lazy("Nombre de pila. Obligatorio (o usa una columna «nombre_completo»).")),
+    (
+        "nombre",
+        False,
+        gettext_lazy(
+            "Nombre de pila. Puede ir vacío: la ficha se guarda como «Sin nombre» y luego se lo puedes pedir."
+        ),
+    ),
     ("apellidos", False, gettext_lazy("Apellidos.")),
     (
         "nombre_completo",
@@ -167,7 +185,10 @@ DESCRIPCION_COLUMNAS = [
     (
         "telefono",
         False,
-        gettext_lazy("Con o sin formato: (407) 555-0123. Si no es de EE. UU., con prefijo: +34 612 345 678."),
+        gettext_lazy(
+            "Con o sin formato: (407) 555-0123. Si no es de EE. UU., con prefijo: +34 612 345 678. "
+            "Puede ir vacío si tienes el nombre."
+        ),
     ),
     ("email", False, gettext_lazy("Correo electrónico.")),
     ("instagram", False, gettext_lazy("Usuario, con o sin @, o el enlace a su perfil.")),
@@ -243,6 +264,15 @@ class Fila:
     def nombre_completo(self) -> str:
         return f"{self.datos.get('nombre', '')} {self.datos.get('apellidos', '')}".strip()
 
+    @property
+    def sin_nombre(self) -> bool:
+        return not self.nombre_completo
+
+    @property
+    def sin_contacto(self) -> bool:
+        d = self.datos
+        return not (d.get("telefono") or d.get("email") or d.get("instagram"))
+
 
 @dataclass
 class Analisis:
@@ -250,6 +280,7 @@ class Analisis:
     mapa: dict  # columna original → campo
     filas: list
     delimitador: str
+    vacias: int = 0  # filas sin nada en las columnas reconocidas (se saltan)
 
     @property
     def ignoradas(self) -> list:
@@ -278,6 +309,11 @@ class Analisis:
     @property
     def con_promociones(self) -> int:
         return sum(1 for f in self.filas if not f.errores and f.datos.get("acepta_promociones"))
+
+    @property
+    def sin_nombre(self) -> int:
+        """Fichas nuevas que se guardarán sin nombre (luego se les puede pedir que lo completen)."""
+        return sum(1 for f in self.nuevas if f.sin_nombre)
 
 
 # --- Lectura ---------------------------------------------------------------------------------
@@ -311,6 +347,8 @@ def clave(texto: str) -> str:
 
 
 _CAMPO_POR_ALIAS = {alias: campo for campo, aliases in ALIAS.items() for alias in aliases}
+# Hace falta al menos una de estas columnas para poder reconocer a cada persona.
+IDENTIFICAN = {"nombre", "apellidos", "nombre_completo", "telefono", "email", "instagram"}
 
 
 def _delimitador(texto: str) -> str:
@@ -440,19 +478,29 @@ def analizar(texto: str, *, formato_fecha: str = "mdy") -> Analisis:
         if campo and campo not in mapa.values():
             mapa[c] = campo
     campos = set(mapa.values())
-    if "nombre" not in campos and "nombre_completo" not in campos:
+    if not campos & IDENTIFICAN:
         raise ArchivoInvalido(
             _(
-                "No encuentro la columna del nombre. La primera fila debe tener los títulos de las columnas, "
-                "por ejemplo: nombre, apellidos, telefono, email. Descarga la plantilla para ver un ejemplo."
+                "No encuentro la columna del nombre ni la del teléfono. La primera fila debe tener los títulos "
+                "de las columnas, por ejemplo: nombre, telefono. Descarga la plantilla para ver un ejemplo."
             )
         )
 
     origenes = _origenes()
-    por_telefono = dict(Cliente.objects.activos().exclude(telefono="").values_list("telefono", "pk"))
-    por_email = {e.lower(): pk for e, pk in Cliente.objects.activos().exclude(email="").values_list("email", "pk")}
+    activos = Cliente.objects.activos()
+    por_telefono = dict(activos.exclude(telefono="").values_list("telefono", "pk"))
+    por_email = {e.lower(): pk for e, pk in activos.exclude(email="").values_list("email", "pk")}
+    # Fichas con nombre pero sin ningún contacto: se reconocen por el nombre, para no duplicarlas
+    # al importar dos veces el mismo archivo.
+    por_nombre = {}
+    for pk, nombre, apellidos in activos.filter(telefono="", email="", instagram="").values_list(
+        "pk", "nombre", "apellidos"
+    ):
+        if clave(f"{nombre} {apellidos}"):
+            por_nombre.setdefault(clave(f"{nombre} {apellidos}"), pk)
     vistos_tel, vistos_email = {}, {}
     filas = []
+    vacias = 0
     hoy = timezone.localdate()
     try:
         for valores in lector:
@@ -463,15 +511,22 @@ def analizar(texto: str, *, formato_fecha: str = "mdy") -> Analisis:
                     _("El archivo tiene más de %(n)s clientes. Divídelo en varios archivos.") % {"n": LIMITE_FILAS}
                 )
             original = {col: (valores[i].strip() if i < len(valores) else "") for i, col in enumerate(columnas)}
-            fila = Fila(numero=lector.line_num, original=original)
             crudo = {campo: original.get(col, "") for col, campo in mapa.items()}
+            if not any(v.strip() for v in crudo.values()):
+                vacias += 1  # solo hay algo en columnas que no se importan: nada que guardar
+                continue
+            fila = Fila(numero=lector.line_num, original=original)
             _limpiar(fila, crudo, formato_fecha, origenes, hoy)
             if not fila.errores:
-                _duplicados(fila, vistos_tel, vistos_email, por_telefono, por_email)
+                _duplicados(fila, vistos_tel, vistos_email, por_telefono, por_email, por_nombre)
             filas.append(fila)
     except csv.Error as exc:
         raise ArchivoInvalido(_("El CSV está mal formado cerca de la línea %(n)s.") % {"n": lector.line_num}) from exc
 
+    if not filas and vacias:
+        raise ArchivoInvalido(
+            _("Ninguna fila tiene nombre, teléfono, email ni Instagram: no hay clientes que importar.")
+        )
     if not filas:
         raise ArchivoInvalido(_("El archivo solo tiene la fila de títulos: no hay clientes que importar."))
     ids = {f.existente_id for f in filas if f.existente_id}
@@ -479,7 +534,7 @@ def analizar(texto: str, *, formato_fecha: str = "mdy") -> Analisis:
     for f in filas:
         if f.existente_id:
             f.existente_nombre = nombres.get(f.existente_id, "")
-    return Analisis(columnas=columnas, mapa=mapa, filas=filas, delimitador=delimitador)
+    return Analisis(columnas=columnas, mapa=mapa, filas=filas, delimitador=delimitador, vacias=vacias)
 
 
 def _limpiar(fila: Fila, crudo: dict, formato_fecha: str, origenes: dict, hoy: date) -> None:
@@ -494,8 +549,6 @@ def _limpiar(fila: Fila, crudo: dict, formato_fecha: str, origenes: dict, hoy: d
         else:
             partes = completo.split()
             nombre, apellidos = partes[0], apellidos or " ".join(partes[1:])
-    if not nombre:
-        fila.errores.append(_("Falta el nombre."))
     d["nombre"] = _largo(fila, nombre, 80, _("El nombre"))
     d["apellidos"] = _largo(fila, apellidos, 120, _("Los apellidos"))
 
@@ -518,8 +571,13 @@ def _limpiar(fila: Fila, crudo: dict, formato_fecha: str, origenes: dict, hoy: d
 
     d["instagram"] = _largo(fila, _instagram(crudo.get("instagram", "")), 60, "Instagram")
 
-    if not (d["telefono"] or d["email"] or d["instagram"] or telefono_invalido):
-        fila.errores.append(_("Falta un dato de contacto: teléfono, email o Instagram."))
+    sin_contacto = not (d["telefono"] or d["email"] or d["instagram"] or telefono_invalido)
+    if sin_contacto and not (nombre or apellidos):
+        fila.errores.append(_("No tiene nombre ni ningún dato de contacto: no hay forma de saber quién es."))
+    elif sin_contacto:
+        fila.avisos.append(_("Sin teléfono, email ni Instagram: se guarda, pero no podrás escribirle desde la app."))
+    elif not (nombre or apellidos):
+        fila.avisos.append(_("Sin nombre: se guarda como «Sin nombre» y después puedes pedirle sus datos."))
 
     for campo, nombre_campo, minimo in (
         ("fecha_nacimiento", _("La fecha de nacimiento"), 1900),
@@ -573,7 +631,7 @@ def _limpiar(fila: Fila, crudo: dict, formato_fecha: str, origenes: dict, hoy: d
         d[campo] = valor
 
 
-def _duplicados(fila: Fila, vistos_tel, vistos_email, por_telefono, por_email) -> None:
+def _duplicados(fila: Fila, vistos_tel, vistos_email, por_telefono, por_email, por_nombre=None) -> None:
     d = fila.datos
     email = d["email"].lower()
     previa = (d["telefono"] and vistos_tel.get(d["telefono"])) or (email and vistos_email.get(email))
@@ -587,6 +645,8 @@ def _duplicados(fila: Fila, vistos_tel, vistos_email, por_telefono, por_email) -
     if email:
         vistos_email[email] = fila.numero
     fila.existente_id = (d["telefono"] and por_telefono.get(d["telefono"])) or (email and por_email.get(email)) or None
+    if not fila.existente_id and fila.sin_contacto and por_nombre:
+        fila.existente_id = por_nombre.get(clave(fila.nombre_completo)) or None
 
 
 # --- Importación -----------------------------------------------------------------------------------
@@ -701,6 +761,9 @@ def importar(
 def _completar(cliente: Cliente, d: dict) -> bool:
     """Rellena solo lo que la ficha tiene vacío. Nunca sobrescribe datos que ya existen."""
     campos = []
+    if cliente.sin_nombre and d.get("nombre"):  # se importó solo con el teléfono y ahora llega el nombre
+        cliente.nombre = d["nombre"]
+        campos.append("nombre")
     for campo in ("apellidos", "telefono", "email", "instagram", "fecha_nacimiento", "origen", "notas"):
         if d.get(campo) and not getattr(cliente, campo):
             setattr(cliente, campo, d[campo])
@@ -774,6 +837,12 @@ def plantilla_csv(idioma: str | None = None) -> str:
     }[idioma]
     orden = list(cab)
     return _csv([[cab[c] for c in orden], *ejemplos])
+
+
+def plantilla_vacia_csv(idioma: str | None = None) -> str:
+    """CSV vacío (solo los títulos) para quien solo tiene nombres y teléfonos. Ambas columnas pueden ir vacías."""
+    idioma = "en" if (idioma or settings.LANGUAGE_CODE).startswith("en") else "es"
+    return _csv([CABECERAS_PLANTILLA_VACIA[idioma]])
 
 
 def csv_errores(analisis: Analisis) -> str:

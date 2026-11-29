@@ -5,7 +5,7 @@
 <form method="post" class="pila-g" novalidate data-formulario-firma>
   {% csrf_token %}
   <div>
-    <span class="texto-suave">{% blocktranslate with nombre=cliente.nombre %}Hola, {{ nombre }}{% endblocktranslate %}</span>
+    <span class="texto-suave">{% if cliente.nombre %}{% blocktranslate with nombre=cliente.nombre %}Hola, {{ nombre }}{% endblocktranslate %}{% else %}{% translate "Hola" %}{% endif %}</span>
     <h1>{% translate "Antes de empezar" %}</h1>
     <p class="texto-suave">{% translate "Lee el texto, revisa tus datos de salud y firma con el dedo. Tarda un minuto." %}</p>
   </div>

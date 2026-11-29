@@ -3,12 +3,16 @@
 #
 # Crea: 1 web service con disco persistente (archivos privados y copias),
 #       1 base de datos Postgres solo accesible por red privada,
-#       2 cron jobs (bandeja diaria y mantenimiento nocturno).
+#       3 cron jobs (bandeja diaria, mantenimiento nocturno y avisos cada hora).
 # Los horarios de los cron están en UTC. Orlando = UTC-5 (invierno) / UTC-4 (verano).
+#
+# Notificaciones push: no hay que configurar nada. La clave VAPID se deriva de SECRET_KEY, que la web
+# y los cron jobs comparten por el grupo «ink-mels-comun». Opcional: VAPID_PRIVATE_KEY (clave propia)
+# y VAPID_CONTACTO (mailto:… para los servicios push; por defecto, SITE_URL).
 #
 # Al crear el Blueprint, Render pedirá los valores marcados con «sync: false»:
 #   SITE_URL             → la URL pública del servicio, p. ej. https://ink-mels.onrender.com
-#                          (la misma en los tres servicios; necesaria para los enlaces de los mensajes)
+#                          (la misma en los cuatro servicios; necesaria para los enlaces de los mensajes)
 #   OPENAI_API_KEY       → opcional; vacío = asistente de IA desactivado
 #   PROPIETARIA_USUARIO  → usuario con el que entrarás (p. ej. ink_mels)
 #   PROPIETARIA_PASSWORD → su contraseña (mín. 12 caracteres). Solo se usa para crear la cuenta en el
@@ -116,6 +120,25 @@ services:
     schedule: "30 8 * * *"
     buildCommand: pip install -r requirements.txt
     startCommand: python manage.py disparar_tarea copia_seguridad && python manage.py disparar_tarea limpiar_archivos
+    envVars:
+      - fromGroup: ink-mels-comun
+      - key: DATABASE_URL
+        fromDatabase:
+          name: ink-mels-db
+          property: connectionString
+      - key: SITE_URL
+        sync: false
+
+  # Cada hora (minuto 5): envía el «Resumen del día» a cada usuaria a la hora que eligió en «Avisos»
+  # (mensajes de hoy, citas y solicitudes) y, de madrugada, borra los avisos de hace más de 120 días.
+  # Los avisos al momento (solicitudes, citas, fichas completadas) los envía la web, no este cron.
+  - type: cron
+    name: ink-mels-avisos
+    runtime: python
+    region: virginia
+    schedule: "5 * * * *"
+    buildCommand: pip install -r requirements.txt
+    startCommand: python manage.py enviar_avisos
     envVars:
       - fromGroup: ink-mels-comun
       - key: DATABASE_URL

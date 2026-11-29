@@ -214,6 +214,7 @@ def reserva_publica(request, token):
                 s.save()
                 for principal, mini in form.cleaned_data["imagenes"]:
                     ImagenSolicitud.objects.create(solicitud=s, imagen=principal, miniatura=mini)
+            _avisar_solicitud(s)
             return redirect("reserva_gracias", token=token)
     else:
         inicial = {}
@@ -228,3 +229,16 @@ def reserva_gracias(request, token):
     if tokens.resolver(tokens.EnlacePublico.Proposito.RESERVA, token, contar_uso=False) is None:
         return render(request, "publico/enlace_invalido.html", status=404)
     return render(request, "publico/reserva_gracias.html")
+
+
+def _avisar_solicitud(s: SolicitudReserva) -> None:
+    """Notificación al momento: hay una solicitud nueva que revisar."""
+    from apps.notificaciones import servicios as notificaciones
+
+    resumen = " ".join(s.descripcion.split())
+    notificaciones.notificar(
+        "solicitud",
+        {"nombre": f"{s.nombre} {s.apellidos}".strip(), "resumen": resumen[:90] + ("…" if len(resumen) > 90 else "")},
+        url=reverse("solicitudes:detalle", args=[s.pk]),
+        clave=f"solicitud:{s.pk}",
+    )

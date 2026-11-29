@@ -24,7 +24,7 @@ def conflictos(inicio: datetime, fin: datetime, excluir_id: int | None = None) -
     for c in Cita.objects.solapadas(inicio, fin, excluir_id).select_related("cliente"):
         motivos.append(
             _("Se solapa con la cita de %(nombre)s (%(hora)s–%(hora2)s).")
-            % {"nombre": c.cliente.nombre, "hora": hora(c.inicio), "hora2": hora(c.fin)}
+            % {"nombre": c.cliente.nombre_corto, "hora": hora(c.inicio), "hora2": hora(c.fin)}
         )
     for b in Bloqueo.objects.filter(inicio__lt=fin, fin__gt=inicio):
         motivos.append(_("Ese hueco está bloqueado: %(b)s.") % {"b": b})

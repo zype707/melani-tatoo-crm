@@ -16,7 +16,7 @@
 <symbol id="i-copiar" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13"/><path d="M16 8V3H3v13h5"/></symbol>
 <symbol id="i-reloj" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></symbol>
 <symbol id="i-posponer" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M5 3L2 6M19 3l3 3"/></symbol>
-<symbol id="i-alerta" viewBox="0 0 24 24"><path d="M12 3L2 21h20z"/><path d="M12 10v5M12 18v.5"/></symbol>
+<symbol id="i-campana" viewBox="0 0 24 24"><path d="M6 17v-6a6 6 0 0 1 12 0v6l2 2H4z"/><path d="M10 21.5h4"/></symbol><symbol id="i-alerta" viewBox="0 0 24 24"><path d="M12 3L2 21h20z"/><path d="M12 10v5M12 18v.5"/></symbol>
 <symbol id="i-flecha-izq" viewBox="0 0 24 24"><path d="M15 4l-8 8 8 8"/></symbol>
 <symbol id="i-flecha-der" viewBox="0 0 24 24"><path d="M9 4l8 8-8 8"/></symbol>
 <symbol id="i-externo" viewBox="0 0 24 24"><path d="M7 17L17 7M8 7h9v9"/></symbol>

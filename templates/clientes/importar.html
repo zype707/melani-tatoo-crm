@@ -8,7 +8,8 @@
     <h1>{% translate "Importar clientes" %}</h1>
   </div>
   <div class="acciones">
-    <a class="btn" href="{% url 'clientes:importar_plantilla' %}" data-ayuda="{% translate "Un CSV de ejemplo con todas las columnas. Ábrelo con Excel o Google Sheets y rellénalo." %}">{% icono "descargar" %} {% translate "Descargar plantilla" %}</a>
+    <a class="btn" href="{% url 'clientes:importar_plantilla' %}?vacia=1" data-ayuda="{% translate "Un CSV vacío con solo dos columnas: nombre y teléfono. Para tus clientas antiguas; cualquiera de las dos puede quedar vacía." %}">{% icono "descargar" %} {% translate "Plantilla vacía (nombre y teléfono)" %}</a>
+    <a class="btn btn-fantasma" href="{% url 'clientes:importar_plantilla' %}" data-ayuda="{% translate "Un CSV de ejemplo con todas las columnas. Ábrelo con Excel o Google Sheets y rellénalo." %}">{% icono "descargar" %} {% translate "Plantilla completa" %}</a>
   </div>
 </header>
 
@@ -41,6 +42,8 @@
         <li><div><strong>{% translate "Una fila por cliente." %}</strong> {% translate "La primera fila lleva los títulos de las columnas (nombre, telefono, email…)." %}</div></li>
         <li><div><strong>{% translate "Expórtalo como CSV." %}</strong> {% translate "Excel: Archivo › Guardar como › CSV UTF-8. Google Sheets: Archivo › Descargar › CSV. Numbers: Archivo › Exportar a › CSV." %}</div></li>
         <li><div><strong>{% translate "No hace falta que esté perfecto." %}</strong> {% translate "Los teléfonos se normalizan solos y las filas con problemas se apartan para que las corrijas." %}</div></li>
+        <li><div><strong>{% translate "Las celdas pueden ir vacías." %}</strong> {% translate "Si solo tienes el teléfono, deja el nombre en blanco (la ficha se guarda como «Sin nombre»). Después puedes enviarles un enlace para que completen sus datos." %}</div></li>
+        <li><div><strong>{% translate "Teléfonos en Excel:" %}</strong> {% translate "da formato de «Texto» a esa columna antes de pegar los números, para que Excel no los convierta en 4.07E+09." %}</div></li>
       </ol>
       <p class="ayuda espacio-arriba">{% blocktranslate count n=total %}Ahora tienes {{ n }} cliente. Los que ya estén (mismo teléfono o email) no se duplican.{% plural %}Ahora tienes {{ n }} clientes. Los que ya estén (mismo teléfono o email) no se duplican.{% endblocktranslate %}</p>
     </section>
@@ -49,7 +52,7 @@
 
 <section class="espacio-arriba" aria-labelledby="t-columnas">
   <h2 id="t-columnas" class="titulo-seccion">{% translate "Columnas que entiende" %}</h2>
-  <p class="texto-suave texto-peq espacio-abajo">{% translate "Solo el nombre y un dato de contacto (teléfono, email o Instagram) son imprescindibles. Los títulos pueden ir en español o en inglés, con o sin tildes. Las columnas que no reconozca se ignoran." %}</p>
+  <p class="texto-suave texto-peq espacio-abajo">{% translate "Ninguna columna es obligatoria: cada fila necesita, como mínimo, el nombre o un dato de contacto (teléfono, email o Instagram). Los títulos pueden ir en español o en inglés, con o sin tildes. Las columnas que no reconozca se ignoran." %}</p>
   <div class="tabla-envoltura">
     <table class="tabla">
       <thead><tr><th>{% translate "Columna" %}</th><th>{% translate "Qué poner" %}</th><th>{% translate "También vale" %}</th></tr></thead>

@@ -78,6 +78,7 @@ INSTALLED_APPS = [
     "apps.finanzas",
     "apps.catalogo",
     "apps.ia",
+    "apps.notificaciones",
     "apps.panel",
 ]
 
@@ -271,6 +272,14 @@ OPENAI_API_KEY = env("OPENAI_API_KEY", "")
 IA_MODELO = env("IA_MODELO", "gpt-6-luna")  # verifica el ID vigente en platform.openai.com/docs/models
 IA_TIMEOUT_SEGUNDOS = env_int("IA_TIMEOUT_SEGUNDOS", 25)
 IA_LIMITE_MENSUAL = env_int("IA_LIMITE_MENSUAL", 300)
+
+# --- Notificaciones (Web Push) ------------------------------------------------------
+# Sin configurar nada, la clave VAPID se deriva de SECRET_KEY (la comparten web y cron jobs por el
+# grupo de entorno de render.yaml). VAPID_PRIVATE_KEY permite usar una clave propia (PEM o base64url).
+VAPID_PRIVATE_KEY = env("VAPID_PRIVATE_KEY", "") or ""
+VAPID_CONTACTO = env("VAPID_CONTACTO", "") or ""  # mailto:… o https://…; vacío = SITE_URL
+# En la web, el envío va en un hilo aparte para no hacer esperar a nadie; en tests, en el mismo hilo.
+NOTIFICACIONES_SEGUNDO_PLANO = env_bool("NOTIFICACIONES_SEGUNDO_PLANO", True)
 
 # --- Registro --------------------------------------------------------------------
 

@@ -18,6 +18,7 @@ class Segmento:
     nombre: str
     descripcion: str
     consulta: Callable
+    para_datos: bool = False  # pensado para campañas «Completar datos» (no promocionales)
 
 
 def _con_futura():
@@ -94,6 +95,14 @@ def todos(ajustes=None):
     return Cliente.objects.activos()
 
 
+def datos_incompletos(ajustes=None):
+    return Cliente.objects.activos().datos_incompletos()
+
+
+def sin_nombre(ajustes=None):
+    return Cliente.objects.activos().sin_nombre()
+
+
 SEGMENTOS: dict[str, Segmento] = {
     s.clave: s
     for s in (
@@ -123,19 +132,46 @@ SEGMENTOS: dict[str, Segmento] = {
             gettext_lazy("Para una promo de cumpleaños."),
             cumplen_este_mes,
         ),
+        Segmento(
+            "datos_incompletos",
+            gettext_lazy("Les faltan datos"),
+            gettext_lazy("Sin nombre o sin fecha de nacimiento. Pídeles que completen su ficha."),
+            datos_incompletos,
+            para_datos=True,
+        ),
+        Segmento(
+            "sin_nombre",
+            gettext_lazy("Sin nombre"),
+            gettext_lazy("Fichas guardadas solo con el teléfono (por ejemplo, importadas)."),
+            sin_nombre,
+            para_datos=True,
+        ),
     )
 }
 OPCIONES = [(s.clave, s.nombre) for s in SEGMENTOS.values()]
 
 
 def clientes(clave: str, *, solo_marketing: bool = True):
+    """Clientes del segmento a los que se puede escribir.
+
+    Con `solo_marketing` (campañas promocionales) solo quien aceptó promociones; sin él (campañas para
+    completar datos) cualquiera con un dato de contacto, salvo quien pidió «no contactar».
+    """
     segmento = SEGMENTOS.get(clave) or SEGMENTOS["marketing"]
     qs = segmento.consulta()
     if solo_marketing:
-        qs = qs.filter(marketing_consentimiento=True, contacto_bloqueado=False)
-    return qs
+        return qs.filter(marketing_consentimiento=True, contacto_bloqueado=False)
+    return qs.filter(contacto_bloqueado=False).con_contacto()
 
 
-def recuento(clave: str) -> dict:
-    total = SEGMENTOS[clave].consulta().count() if clave in SEGMENTOS else 0
-    return {"total": total, "con_consentimiento": clientes(clave).count() if clave in SEGMENTOS else 0}
+def recuento(clave: str, *, pide_datos: bool = False) -> dict:
+    if clave not in SEGMENTOS:
+        return {"total": 0, "con_consentimiento": 0, "contactables": 0, "destinatarios": 0, "pide_datos": pide_datos}
+    datos = {
+        "total": SEGMENTOS[clave].consulta().count(),
+        "con_consentimiento": clientes(clave).count(),
+        "contactables": clientes(clave, solo_marketing=False).count(),
+        "pide_datos": pide_datos,
+    }
+    datos["destinatarios"] = datos["contactables"] if pide_datos else datos["con_consentimiento"]
+    return datos

@@ -27,6 +27,7 @@ class OrigenConsentimiento(models.TextChoices):
     PRESENCIAL = "presencial", _("En persona")
     VERBAL = "verbal", _("De palabra / llamada")
     MENSAJE = "mensaje", _("Por mensaje")
+    DATOS = "datos", _("Enlace para completar sus datos")
     PETICION_BAJA = "peticion_baja", _("Pidió la baja")
 
 
@@ -39,6 +40,17 @@ class ClienteQuerySet(models.QuerySet):
 
     def con_marketing(self):
         return self.contactables().filter(marketing_consentimiento=True)
+
+    def con_contacto(self):
+        """Tienen al menos un medio para escribirles (teléfono, email o Instagram)."""
+        return self.exclude(telefono="", email="", instagram="")
+
+    def sin_nombre(self):
+        return self.filter(nombre="", apellidos="")
+
+    def datos_incompletos(self):
+        """Les falta el nombre o la fecha de nacimiento (sin ella no hay felicitación de cumpleaños)."""
+        return self.filter(Q(nombre="", apellidos="") | Q(fecha_nacimiento__isnull=True))
 
     def buscar(self, texto: str):
         texto = (texto or "").strip()
@@ -71,7 +83,9 @@ class Cliente(models.Model):
         EVENTO = "evento", _("Convención / evento")
         OTRO = "otro", _("Otro")
 
-    nombre = models.CharField(_("Nombre"), max_length=80)
+    # Puede quedar vacío (fichas importadas solo con el teléfono): `nombre_completo` muestra entonces
+    # «Sin nombre · teléfono» y la clienta puede completarlo desde su enlace de datos.
+    nombre = models.CharField(_("Nombre"), max_length=80, blank=True)
     apellidos = models.CharField(_("Apellidos"), max_length=120, blank=True)
     telefono = models.CharField(
         _("Teléfono"), max_length=20, blank=True, help_text=_("Con prefijo si no es de EE. UU.")
@@ -110,7 +124,50 @@ class Cliente(models.Model):
 
     @property
     def nombre_completo(self) -> str:
+        """Nombre y apellidos; si no hay ninguno, «Sin nombre · (407) 555-0123» para reconocer la ficha."""
+        return self.nombre_real or self.etiqueta_sin_nombre
+
+    @property
+    def nombre_real(self) -> str:
+        """Nombre y apellidos tal cual (vacío si la ficha no tiene nombre). Para textos dirigidos a la clienta."""
         return f"{self.nombre} {self.apellidos}".strip()
+
+    @property
+    def nombre_corto(self) -> str:
+        """El nombre de pila para listados y títulos; si falta, la etiqueta «Sin nombre · …»."""
+        return self.nombre or self.nombre_completo
+
+    @property
+    def sin_nombre(self) -> bool:
+        return not self.nombre_real
+
+    @property
+    def etiqueta_sin_nombre(self) -> str:
+        from django.utils.translation import gettext
+
+        from apps.nucleo.templatetags.ui import telefono
+
+        contacto = telefono(self.telefono) or self.email or (f"@{self.instagram}" if self.instagram else "")
+        if contacto:
+            return gettext("Sin nombre · %(contacto)s") % {"contacto": contacto}
+        return gettext("Sin nombre")
+
+    @property
+    def datos_incompletos(self) -> bool:
+        return self.sin_nombre or not self.fecha_nacimiento
+
+    def datos_que_faltan(self) -> list[str]:
+        """Claves de los datos vacíos que se le pueden pedir (etiquetas en apps/clientes/datos.py)."""
+        faltan = []
+        if self.sin_nombre:
+            faltan.append("nombre")
+        if not self.fecha_nacimiento:
+            faltan.append("fecha_nacimiento")
+        if not self.email and not self.instagram:
+            faltan.append("email_o_instagram")
+        if not self.telefono:
+            faltan.append("telefono")
+        return faltan
 
     @property
     def edad(self) -> int | None:
@@ -340,6 +397,7 @@ class NotaCliente(models.Model):
         MANUAL = "manual", _("Nota")
         DICTADO = "dictado", _("Dictado")
         SESION = "sesion", _("Tras la sesión")
+        DATOS = "datos", _("Completó sus datos")
 
     cliente = models.ForeignKey(Cliente, on_delete=models.CASCADE, related_name="notas_cliente")
     cita = models.ForeignKey(

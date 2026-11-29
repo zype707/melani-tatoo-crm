@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block titulo %}{% blocktranslate with nombre=cita.cliente.nombre %}Cita · {{ nombre }}{% endblocktranslate %}{% endblock %}
+{% block titulo %}{% blocktranslate with nombre=cita.cliente.nombre_corto %}Cita · {{ nombre }}{% endblocktranslate %}{% endblock %}
 {% block contenido %}
 <header class="cabecera-pagina">
   <div>

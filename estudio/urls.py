@@ -3,6 +3,7 @@ from django.urls import include, path
 from apps.agenda import views as agenda
 from apps.agenda import views_solicitudes as reservas
 from apps.catalogo import views as catalogo
+from apps.clientes import views_datos as datos
 from apps.nucleo import views as nucleo
 
 urlpatterns = [
@@ -15,10 +16,12 @@ urlpatterns = [
     path("finanzas/", include("apps.finanzas.urls")),
     path("flash/", include("apps.catalogo.urls")),
     path("asistente/", include("apps.ia.urls")),
+    path("notificaciones/", include("apps.notificaciones.urls")),
     path("ajustes/", include("apps.nucleo.urls")),
     path("ayuda/", include("apps.nucleo.urls_ayuda")),
     # Páginas públicas (protegidas con token)
     path("c/<str:token>/", agenda.publica, name="cita_publica"),
+    path("d/<str:token>/", datos.publico, name="datos_publico"),
     path("r/<str:token>/", reservas.reserva_publica, name="reserva_publica"),
     path("r/<str:token>/gracias/", reservas.reserva_gracias, name="reserva_gracias"),
     path("f/<str:token>/", catalogo.publico, name="flash_publico"),

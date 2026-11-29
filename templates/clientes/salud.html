@@ -1,9 +1,9 @@
 {% extends "base.html" %}
-{% block titulo %}{% blocktranslate with nombre=cliente.nombre %}Salud · {{ nombre }}{% endblocktranslate %}{% endblock %}
+{% block titulo %}{% blocktranslate with nombre=cliente.nombre_corto %}Salud · {{ nombre }}{% endblocktranslate %}{% endblock %}
 {% block contenido %}
 <header class="cabecera-pagina">
   <div>
-    <nav class="migas" aria-label="{% translate "Migas" %}"><a href="{% url 'clientes:lista' %}">{% translate "Clientes" %}</a><span>/</span><a href="{% url 'clientes:ficha' cliente.pk %}">{{ cliente.nombre }}</a></nav>
+    <nav class="migas" aria-label="{% translate "Migas" %}"><a href="{% url 'clientes:lista' %}">{% translate "Clientes" %}</a><span>/</span><a href="{% url 'clientes:ficha' cliente.pk %}">{{ cliente.nombre_corto }}</a></nav>
     <h1>{% translate "Datos de salud" %}</h1>
   </div>
 </header>

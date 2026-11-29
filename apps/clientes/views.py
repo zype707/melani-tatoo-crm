@@ -32,6 +32,7 @@ FILTROS = {
     "vip": gettext_lazy("VIP"),
     "nuevos": gettext_lazy("Nuevos del mes"),
     "marketing": gettext_lazy("Aceptan promociones"),
+    "incompletos": gettext_lazy("Datos incompletos"),
 }
 
 
@@ -45,6 +46,8 @@ def _filtrar(qs, filtro: str):
         return qs.filter(creado_en__year=hoy.year, creado_en__month=hoy.month)
     if filtro == "marketing":
         return qs.filter(marketing_consentimiento=True, contacto_bloqueado=False)
+    if filtro == "incompletos":
+        return qs.datos_incompletos()
     return qs
 
 
@@ -90,7 +93,7 @@ def nuevo(request):
     if request.method == "POST" and form.is_valid():
         cliente = form.save(usuario=request.user)
         _avisar_duplicados(request, cliente)
-        messages.success(request, _("%(nombre)s añadido.") % {"nombre": cliente.nombre})
+        messages.success(request, _("%(nombre)s añadido.") % {"nombre": cliente.nombre_corto})
         return redirect("clientes:ficha", cliente.pk)
     return render(request, "clientes/formulario.html", {"form": form})
 
@@ -138,6 +141,13 @@ def ficha(request, pk):
         "nota_form": NotaForm(initial={"origen": NotaCliente.Origen.MANUAL}),
         "espera": cliente.lista_espera.filter(activa=True).select_related("tipo"),
     }
+    if cliente.datos_incompletos:
+        from .datos import etiquetas
+
+        contexto["faltan"] = etiquetas(cliente.datos_que_faltan())
+        contexto["puede_pedir_datos"] = not cliente.contacto_bloqueado and bool(
+            cliente.telefono or cliente.email or cliente.instagram
+        )
     return render(request, "clientes/ficha.html", contexto)
 
 
@@ -345,7 +355,7 @@ def consentimiento(request, pk):
         cita = Cita.objects.filter(pk=request.GET["cita"], cliente=cliente).first()
     salud = DatosSalud.objects.filter(cliente=cliente).first()
     inicial = {
-        "nombre_firmante": cliente.nombre_completo,
+        "nombre_firmante": cliente.nombre_real,
         "fecha_nacimiento": cliente.fecha_nacimiento,
         "acepta_marketing": cliente.marketing_consentimiento,
     }
@@ -584,15 +594,23 @@ def importar_listo(request):
     etiqueta = None
     if resultado.get("etiqueta_lote"):
         etiqueta = Etiqueta.objects.filter(nombre__iexact=resultado["etiqueta_lote"]).first()
-    return render(request, "clientes/importar_listo.html", {"r": resultado, "etiqueta": etiqueta})
+    incompletas = Cliente.objects.contactables().con_contacto().datos_incompletos().count()
+    return render(
+        request,
+        "clientes/importar_listo.html",
+        {"r": resultado, "etiqueta": etiqueta, "incompletas": incompletas},
+    )
 
 
 @solo_propietaria
 def importar_plantilla(request):
+    """Plantilla completa con ejemplos o, con ?vacia=1, solo los títulos de nombre y teléfono."""
     from django.utils.translation import get_language
 
-    from .importacion import plantilla_csv
+    from .importacion import plantilla_csv, plantilla_vacia_csv
 
+    if request.GET.get("vacia"):
+        return _respuesta_csv(plantilla_vacia_csv(get_language()), "plantilla-clientes-vacia.csv")
     return _respuesta_csv(plantilla_csv(get_language()), "plantilla-clientes.csv")
 
 

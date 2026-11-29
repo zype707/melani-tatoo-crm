@@ -7,7 +7,7 @@
   {% elif hecho == "reprogramar" %}<div class="alerta" role="status">{% icono "check" %}<p>{% translate "Recibido. Te escribiremos para proponerte otra fecha." %}</p></div>{% endif %}
 
   <div>
-    <span class="texto-suave">{% blocktranslate with nombre=cita.cliente.nombre %}Hola, {{ nombre }}{% endblocktranslate %}</span>
+    <span class="texto-suave">{% if cita.cliente.nombre %}{% blocktranslate with nombre=cita.cliente.nombre %}Hola, {{ nombre }}{% endblocktranslate %}{% else %}{% translate "Hola" %}{% endif %}</span>
     <h1>{% translate "Tu cita" %}</h1>
   </div>
 

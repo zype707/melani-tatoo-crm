@@ -11,7 +11,7 @@ from datetime import date, datetime, time, timedelta
 from math import ceil
 
 from django.db import transaction
-from django.db.models import Q
+from django.db.models import Case, IntegerField, Q, Value, When
 from django.utils import timezone
 from django.utils.translation import gettext as _
 from django.utils.translation import ngettext
@@ -26,6 +26,7 @@ from .models import Campana, Categoria, FechaDestacada, MensajePreparado, PasoCu
 
 log = logging.getLogger("estudio.mensajeria")
 RECUPERACION_DIAS = 2
+DATOS_REPETIR_DIAS = 120  # a una misma clienta no se le vuelven a pedir los datos antes de ~4 meses
 
 
 def _rango(desde: date, hasta: date):
@@ -211,17 +212,74 @@ def generar_reactivaciones(hoy: date) -> int:
     return creados
 
 
+def generar_datos(hoy: date) -> int:
+    """Sugerencia diaria: pedir a unas pocas clientas con la ficha incompleta que la completen.
+
+    Primero las fichas sin nombre (p. ej. importadas solo con el teléfono), después las más antiguas.
+    No es promocional: también entra quien no aceptó promociones, nunca quien pidió «no contactar».
+    Se salta a quien tiene una cita próxima (se completa en el estudio) y a quien ya se le pidió hace poco.
+    """
+    from apps.clientes.datos import etiquetas
+
+    plantilla = Plantilla.para(Categoria.DATOS)
+    ajustes = AjustesEstudio.obtener()
+    if not plantilla or plantilla.es_promocional or not ajustes.datos_por_dia:
+        return 0
+    hechas_hoy = MensajePreparado.objects.filter(
+        tipo=Categoria.DATOS, campana__isnull=True, creado_en__date=hoy
+    ).count()
+    cupo = ajustes.datos_por_dia - hechas_hoy
+    if cupo <= 0:
+        return 0
+    recientes = MensajePreparado.objects.filter(tipo=Categoria.DATOS).filter(
+        Q(estado=MensajePreparado.Estado.PENDIENTE)
+        | Q(creado_en__gte=timezone.now() - timedelta(days=DATOS_REPETIR_DIAS))
+    )
+    candidatos = (
+        Cliente.objects.contactables()
+        .con_contacto()
+        .datos_incompletos()
+        .exclude(pk__in=recientes.values("cliente_id"))
+        .annotate(
+            futura=segmentos._con_futura(),
+            prioridad=Case(When(nombre="", apellidos="", then=Value(0)), default=Value(1), output_field=IntegerField()),
+        )
+        .filter(futura=False)
+        .order_by("prioridad", "creado_en", "pk")
+    )
+    creados = 0
+    for c in candidatos[: cupo * 3]:
+        if creados >= cupo:
+            break
+        _x, nuevo = servicios.preparar(
+            c,
+            tipo=Categoria.DATOS,
+            clave=f"datos:{c.pk}:{hoy:%Y%m%d}",
+            plantilla=plantilla,
+            fecha=hoy,
+            caduca_el=hoy + timedelta(days=7),
+            promocional=False,
+            motivo=_("Le falta: %(datos)s") % {"datos": etiquetas(c.datos_que_faltan())},
+        )
+        creados += nuevo
+    return creados
+
+
 def lanzar_campana(campana: Campana, hoy: date | None = None) -> int:
     """Crea los mensajes de una campaña repartidos en varios días."""
     hoy = hoy or timezone.localdate()
     inicio = max(campana.fecha_inicio, hoy)
-    destinatarios = list(segmentos.clientes(campana.segmento).order_by("pk"))
+    pide_datos = campana.pide_datos
+    destinatarios = list(segmentos.clientes(campana.segmento, solo_marketing=not pide_datos).order_by("pk"))
     if campana.fecha_limite:
         dias = max(1, (campana.fecha_limite - inicio).days + 1)
         por_dia = max(1, ceil(len(destinatarios) / dias))
     else:
         por_dia = max(1, campana.por_dia)
-    tipo = Categoria.FECHA_DESTACADA if campana.fecha_destacada_id else Categoria.CAMPANA
+    if pide_datos:
+        tipo = Categoria.DATOS
+    else:
+        tipo = Categoria.FECHA_DESTACADA if campana.fecha_destacada_id else Categoria.CAMPANA
     creados = 0
     for i, cliente in enumerate(destinatarios):
         fecha = inicio + timedelta(days=i // por_dia)
@@ -233,7 +291,7 @@ def lanzar_campana(campana: Campana, hoy: date | None = None) -> int:
             plantilla=campana.plantilla,
             fecha=fecha,
             caduca_el=caduca,
-            promocional=True,
+            promocional=not pide_datos,
             campana=campana,
             fecha_destacada=campana.fecha_destacada,
             motivo=campana.nombre,
@@ -284,6 +342,7 @@ GENERADORES = {
     "aniversarios": generar_aniversarios,
     "fechas_destacadas": generar_fechas_destacadas,
     "reactivaciones": generar_reactivaciones,
+    "datos": generar_datos,
 }
 
 
@@ -298,5 +357,21 @@ def ejecutar_diario(hoy: date | None = None) -> dict:
         except Exception:  # un generador roto no debe impedir el resto
             log.exception("Falló el generador %s", nombre)
             resultado[nombre] = "error"
+            _avisar_fallo(nombre, hoy)
     resultado["campanas_cerradas"] = cerrar_campanas(hoy)
     return resultado
+
+
+def _avisar_fallo(nombre: str, hoy: date) -> None:
+    try:
+        from apps.notificaciones import servicios as notificaciones
+
+        notificaciones.notificar(
+            "sistema",
+            {"evento": "generador", "detalle": nombre},
+            url="/mensajes/",
+            clave=f"generador:{nombre}:{hoy:%Y%m%d}",
+            solo_propietaria=True,
+        )
+    except Exception:
+        log.exception("No se pudo avisar del fallo del generador %s", nombre)

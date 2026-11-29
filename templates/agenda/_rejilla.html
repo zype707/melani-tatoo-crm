@@ -16,7 +16,7 @@
         {% for e in col.eventos %}
           <a class="cal-evento tipo-{{ e.cita.tipo.color }} estado-{{ e.cita.estado }}{% if e.span <= 2 %} compacto{% endif %}" style="grid-row: {{ e.fila }} / span {{ e.span }}" href="{% url 'agenda:detalle' e.cita.pk %}">
             <span class="cal-evento-hora">{{ e.cita.inicio|hora }}{% if e.cita.estado == "realizada" %} ✓{% endif %}</span>
-            <strong>{{ e.cita.cliente.nombre }}</strong>
+            <strong>{{ e.cita.cliente.nombre_corto }}</strong>
             <span class="cal-evento-tipo">{{ e.cita.tipo }}</span>
             {% if e.cita.requiere_atencion %}<span class="estado estado-atencion">{% if e.cita.estado == "solicitada" %}{% translate "Por confirmar" %}{% else %}{% translate "Pide cambio" %}{% endif %}</span>{% endif %}
           </a>

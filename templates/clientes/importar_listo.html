@@ -32,6 +32,18 @@
   <a class="btn btn-fantasma" href="{% url 'clientes:importar' %}">{% icono "subir" %} {% translate "Importar otro archivo" %}</a>
 </div>
 
+{% if incompletas %}
+<section class="bloque espacio-arriba ancho-texto" aria-labelledby="t-datos">
+  <div class="bloque-titulo"><h2 id="t-datos">{% icono "usuario" %} {% translate "Pídeles que completen sus datos" %}</h2></div>
+  <p>{% blocktranslate count n=incompletas %}{{ n }} clienta a la que puedes escribir no tiene nombre o cumpleaños. Envíale un enlace personal para que los complete ella misma: solo se rellena lo que falta.{% plural %}{{ n }} clientas a las que puedes escribir no tienen nombre o cumpleaños. Envíales un enlace personal para que los completen ellas mismas: solo se rellena lo que falta.{% endblocktranslate %}</p>
+  <div class="grupo-botones espacio-arriba">
+    <a class="btn btn-primario" href="{% url 'mensajeria:campana_nueva' %}?segmento=datos_incompletos&amp;plantilla=datos" data-ayuda="{% translate "Crea una campaña no promocional que reparte los mensajes en varios días." %}">{% icono "enviar" %} {% translate "Crear campaña para pedir datos" %}</a>
+    <a class="btn btn-fantasma" href="{% url 'clientes:lista' %}?filtro=incompletos">{% icono "clientes" %} {% translate "Ver fichas incompletas" %}</a>
+  </div>
+  <p class="ayuda espacio-arriba">{% translate "Si prefieres ir poco a poco, «Mensajes de hoy» te sugerirá unas pocas cada día (lo ajustas en Ajustes › Retención)." %}</p>
+</section>
+{% endif %}
+
 <section class="bloque espacio-arriba ancho-texto" aria-labelledby="t-ahora">
   <div class="bloque-titulo"><h2 id="t-ahora">{% translate "Y ahora…" %}</h2></div>
   <ul class="lista-ideas">

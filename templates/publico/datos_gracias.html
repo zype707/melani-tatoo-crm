@@ -1,0 +1,11 @@
+{% extends "base_publica.html" %}
+{% block titulo %}{% translate "¡Gracias!" %}{% endblock %}
+{% block contenido %}
+<div class="error-pagina pila">
+  <p class="error-codigo">✓</p>
+  <h1>{% if cliente.nombre %}{% blocktranslate with nombre=cliente.nombre %}¡Gracias, {{ nombre }}!{% endblocktranslate %}{% else %}{% translate "¡Gracias!" %}{% endif %}</h1>
+  <p>{% if cambios %}{% translate "Tus datos están al día." %}{% else %}{% translate "No había nada nuevo que guardar: ya tenemos tus datos." %}{% endif %}</p>
+  {% if reservas %}<p><a class="btn btn-primario" href="{{ reservas }}">{% icono "agenda" %} {% translate "¿Pensando en tu próximo tatuaje? Pide cita" %}</a></p>{% endif %}
+  {% if ajustes.instagram %}<p><a class="btn" href="https://instagram.com/{{ ajustes.instagram }}" target="_blank" rel="noopener noreferrer">{% blocktranslate with instagram=ajustes.instagram %}Mira mi trabajo en @{{ instagram }}{% endblocktranslate %}</a></p>{% endif %}
+</div>
+{% endblock %}

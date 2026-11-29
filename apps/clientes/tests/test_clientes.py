@@ -72,10 +72,18 @@ class TestFicha:
         assert not c.marketing_consentimiento
         assert list(c.eventos_consentimiento.values_list("tipo", flat=True)) == ["baja", "alta"]
 
-    def test_requiere_algun_contacto(self, cliente_verificado):
-        r = cliente_verificado.post(reverse("clientes:nuevo"), {"nombre": "Sin datos", "canal_preferido": "sms"})
+    def test_requiere_nombre_o_algun_contacto(self, cliente_verificado):
+        r = cliente_verificado.post(reverse("clientes:nuevo"), {"nombre": "", "canal_preferido": "sms"})
         assert r.status_code == 200
+        assert "al menos el nombre o un dato de contacto" in r.content.decode()
         assert not Cliente.objects.exists()
+
+    def test_admite_solo_nombre_o_solo_telefono(self, cliente_verificado):
+        cliente_verificado.post(reverse("clientes:nuevo"), {"nombre": "Solo nombre", "canal_preferido": "sms"})
+        cliente_verificado.post(reverse("clientes:nuevo"), {"telefono": "4075550123", "canal_preferido": "whatsapp"})
+        assert Cliente.objects.count() == 2
+        sin_nombre = Cliente.objects.get(telefono="+14075550123")
+        assert sin_nombre.sin_nombre and sin_nombre.nombre_completo == "Sin nombre · (407) 555-0123"
 
     def test_busqueda_sin_tildes(self):
         Cliente.objects.create(nombre="María José", telefono="+14075550123")

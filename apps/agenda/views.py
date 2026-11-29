@@ -258,7 +258,7 @@ def nueva(request):
                 SolicitudReserva.objects.filter(pk=request.GET["solicitud"]).update(
                     cita=cita, estado=SolicitudReserva.Estado.CONVERTIDA, revisada_en=timezone.now()
                 )
-            messages.success(request, _("Cita guardada para %(nombre)s.") % {"nombre": cita.cliente.nombre})
+            messages.success(request, _("Cita guardada para %(nombre)s.") % {"nombre": cita.cliente.nombre_corto})
             return redirect("agenda:detalle", cita.pk)
     if request.method == "POST" and form.data.get("cliente", "").isdigit():
         cliente = Cliente.objects.filter(pk=form.data["cliente"]).first()
@@ -518,6 +518,7 @@ def publica(request, token):
             cita.save(update_fields=["reprogramacion_pedida", "reprogramacion_pedida_en", "reprogramacion_atendida"])
             hecho = "reprogramar"
         if hecho:
+            _avisar_cita(cita, hecho)
             return redirect(f"{request.path}?hecho={hecho}")
     return render(
         request,
@@ -528,4 +529,20 @@ def publica(request, token):
             "cancelar_form": cancelar_form,
             "hecho": request.GET.get("hecho", ""),
         },
+    )
+
+
+def _avisar_cita(cita: Cita, hecho: str) -> None:
+    """Notificación al momento cuando la clienta confirma, cancela o pide cambiar su cita desde su enlace."""
+    from apps.notificaciones import servicios as notificaciones
+
+    tipo = {"confirmada": "cita_confirmada", "cancelada": "cita_cancelada", "reprogramar": "cita_cambio"}[hecho]
+    datos = {"nombre": cita.cliente.nombre_corto, "inicio": cita.inicio.isoformat()}
+    if hecho == "reprogramar":
+        datos["texto"] = cita.reprogramacion_pedida[:140]
+    notificaciones.notificar(
+        tipo,
+        datos,
+        url=reverse("agenda:detalle", args=[cita.pk]),
+        clave=f"{tipo}:{cita.pk}:{timezone.now():%Y%m%d%H%M%S}",
     )

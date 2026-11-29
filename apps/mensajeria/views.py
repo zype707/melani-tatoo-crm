@@ -155,7 +155,9 @@ def descartar(request, pk):
 
 def _texto_hueco(nombre: str) -> str:
     with idioma.contenido():
-        return _("¡Hola %(nombre)s! Se ha liberado un hueco. ¿Te interesa?") % {"nombre": nombre}
+        return variables.limpiar_huecos(
+            _("¡Hola %(nombre)s! Se ha liberado un hueco. ¿Te interesa?") % {"nombre": nombre}
+        )
 
 
 # --- Mensaje libre y huecos -------------------------------------------------------------------
@@ -381,12 +383,37 @@ def campanas(request):
         enviados=Count("mensajes", filter=Q(mensajes__estado=Estado.ENVIADO)),
         pendientes=Count("mensajes", filter=Q(mensajes__estado=Estado.PENDIENTE)),
     )
-    resumen = [{"segmento": s, **segmentos.recuento(s.clave)} for s in segmentos.SEGMENTOS.values()]
-    return render(request, "mensajeria/campanas.html", {"campanas": lista, "segmentos": resumen})
+    resumen = [
+        {"segmento": s, **segmentos.recuento(s.clave, pide_datos=s.para_datos)} for s in segmentos.SEGMENTOS.values()
+    ]
+    return render(
+        request,
+        "mensajeria/campanas.html",
+        {"campanas": lista, "segmentos": resumen, "plantilla_datos": Plantilla.para(Categoria.DATOS)},
+    )
+
+
+def _plantilla_inicial(valor: str):
+    """?plantilla=datos (la de «Completar datos» por defecto) o ?plantilla=<id>."""
+    if valor == "datos":
+        return Plantilla.para(Categoria.DATOS)
+    if valor.isdigit():
+        return Plantilla.objects.filter(pk=valor, activa=True).first()
+    return None
+
+
+def _pide_datos(plantilla) -> bool:
+    return bool(plantilla and plantilla.categoria == Categoria.DATOS and not plantilla.es_promocional)
 
 
 def campana_nueva(request):
-    form = CampanaForm(request.POST or None, initial={"segmento": request.GET.get("segmento", "marketing")})
+    inicial = {"segmento": request.GET.get("segmento", "marketing")}
+    plantilla = _plantilla_inicial(request.GET.get("plantilla", ""))
+    if plantilla:
+        inicial["plantilla"] = plantilla
+        if _pide_datos(plantilla):
+            inicial["nombre"] = plantilla.nombre
+    form = CampanaForm(request.POST or None, initial=inicial)
     if request.method == "POST" and form.is_valid():
         campana = form.save()
         creados = generadores.lanzar_campana(campana)
@@ -402,7 +429,12 @@ def campana_nueva(request):
         )
         return redirect("mensajeria:campana", campana.pk)
     clave = form["segmento"].value() or "marketing"
-    return render(request, "mensajeria/campana_nueva.html", {"form": form, "recuento": segmentos.recuento(clave)})
+    elegida = Plantilla.objects.filter(pk=form["plantilla"].value() or 0).first()
+    return render(
+        request,
+        "mensajeria/campana_nueva.html",
+        {"form": form, "recuento": segmentos.recuento(clave, pide_datos=_pide_datos(elegida))},
+    )
 
 
 def recuento_segmento(request):
@@ -411,8 +443,9 @@ def recuento_segmento(request):
         por_dia = max(1, int(request.GET.get("por_dia") or 10))
     except ValueError:
         por_dia = 10
-    datos = segmentos.recuento(clave) if clave in segmentos.SEGMENTOS else {"total": 0, "con_consentimiento": 0}
-    datos["dias"] = -(-datos["con_consentimiento"] // por_dia)
+    plantilla = Plantilla.objects.filter(pk=request.GET.get("plantilla") or 0).first()
+    datos = segmentos.recuento(clave, pide_datos=_pide_datos(plantilla))
+    datos["dias"] = -(-datos["destinatarios"] // por_dia)
     return render(request, "mensajeria/_recuento.html", {"recuento": datos})
 
 

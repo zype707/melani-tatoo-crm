@@ -9,7 +9,7 @@
   {% if siguiente %}
     <a data-ayuda="{% translate "Abre la próxima cita de hoy." %}" class="siguiente-cita" href="{% url 'agenda:detalle' siguiente.pk %}">
       <span class="texto-suave texto-peq">{% translate "Siguiente" %}</span>
-      <strong>{{ siguiente.inicio|hora }} · {{ siguiente.cliente.nombre }}</strong>
+      <strong>{{ siguiente.inicio|hora }} · {{ siguiente.cliente.nombre_corto }}</strong>
     </a>
   {% endif %}
 </header>
@@ -39,7 +39,7 @@
 <section class="pila espacio-arriba" aria-label="{% translate "Avisos" %}">
   {% for c in avisos %}
     <a class="alerta alerta-enlace" href="{% url 'agenda:detalle' c.pk %}">{% icono "alerta" %}
-      <span>{% if c.estado == "cancelada" %}<strong>{{ c.cliente.nombre }}</strong> {% blocktranslate with inicio=c.inicio|fecha_corta %}canceló su cita del {{ inicio }}. Hay hueco que ofrecer.{% endblocktranslate %}{% else %}<strong>{{ c.cliente.nombre }}</strong> {% blocktranslate with inicio=c.inicio|fecha_corta reprogramacion_pedida=c.reprogramacion_pedida|truncatechars:80 %}pide cambiar su cita del {{ inicio }}: «{{ reprogramacion_pedida }}»{% endblocktranslate %}{% endif %}</span>
+      <span>{% if c.estado == "cancelada" %}<strong>{{ c.cliente.nombre_corto }}</strong> {% blocktranslate with inicio=c.inicio|fecha_corta %}canceló su cita del {{ inicio }}. Hay hueco que ofrecer.{% endblocktranslate %}{% else %}<strong>{{ c.cliente.nombre_corto }}</strong> {% blocktranslate with inicio=c.inicio|fecha_corta reprogramacion_pedida=c.reprogramacion_pedida|truncatechars:80 %}pide cambiar su cita del {{ inicio }}: «{{ reprogramacion_pedida }}»{% endblocktranslate %}{% endif %}</span>
     </a>
   {% endfor %}
 </section>
@@ -150,6 +150,14 @@
         <p class="texto-suave">{% translate "Nadie fiel se está alejando. 🖤" %}</p>
       {% endif %}
     </section>
+
+    {% if fichas_incompletas %}
+    <section class="bloque" aria-labelledby="t-incompletas">
+      <div class="bloque-titulo"><h2 id="t-incompletas">{% translate "Fichas incompletas" %}</h2><a href="{% url 'clientes:lista' %}?filtro=incompletos">{% translate "Ver" %} {% icono "flecha-der" %}</a></div>
+      <p><span class="cifra cifra-peq">{{ fichas_incompletas }}</span> <span class="texto-suave texto-peq">{% blocktranslate count n=fichas_incompletas %}clienta sin nombre o sin cumpleaños a la que puedes escribir.{% plural %}clientas sin nombre o sin cumpleaños a las que puedes escribir.{% endblocktranslate %}</span></p>
+      <a data-ayuda="{% translate "Mensajes con un enlace personal para que completen su ficha. No es promocional: llega también a quien no aceptó promociones." %}" class="btn btn-peq espacio-arriba" href="{% url 'mensajeria:campana_nueva' %}?segmento=datos_incompletos&amp;plantilla=datos">{% icono "usuario" %} {% translate "Pedir sus datos" %}</a>
+    </section>
+    {% endif %}
 
     <section class="bloque" aria-labelledby="t-cumple">
       <div class="bloque-titulo"><h2 id="t-cumple">{% translate "Próximos cumpleaños" %}</h2></div>

@@ -138,6 +138,7 @@ def datos_panel() -> dict:
         "avisos": avisos,
         "fecha_destacada": proxima_fecha_destacada(),
         "clientes_total": Cliente.objects.activos().count(),
+        "fichas_incompletas": Cliente.objects.contactables().con_contacto().datos_incompletos().count(),
         "visitas": visitas_enlaces(),
         "inicio_hoy": inicio_hoy,
         "fin_hoy": fin_hoy,

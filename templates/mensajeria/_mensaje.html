@@ -13,7 +13,7 @@
       <button data-ayuda="{% translate "Devuelve el mensaje a pendiente." %}" type="button" class="btn btn-peq btn-fantasma" hx-post="{% url 'mensajeria:deshacer' m.pk %}" hx-target="#mensaje-{{ m.pk }}">{% translate "Deshacer" %}</button>
     </div>
   {% elif m.estado == "pendiente" %}
-    <label class="solo-lectores" for="texto-{{ m.pk }}">{% blocktranslate with nombre=m.cliente.nombre %}Mensaje para {{ nombre }}{% endblocktranslate %}</label>
+    <label class="solo-lectores" for="texto-{{ m.pk }}">{% blocktranslate with nombre=m.cliente.nombre_corto %}Mensaje para {{ nombre }}{% endblocktranslate %}</label>
     <textarea id="texto-{{ m.pk }}" name="texto" class="mensaje-texto" rows="4" maxlength="4000"
               hx-post="{% url 'mensajeria:texto' m.pk %}" hx-trigger="input changed delay:700ms"
               hx-target="#acciones-{{ m.pk }}">{{ m.texto }}</textarea>
