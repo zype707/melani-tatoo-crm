@@ -8,6 +8,7 @@ from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
 from apps.clientes.models import Cliente, Tatuaje
+from apps.nucleo import idioma as idiomas
 
 
 class TsTzRange(Func):
@@ -30,6 +31,12 @@ class TipoCita(models.Model):
         ROSA = "rosa", _("Rosa")
 
     nombre = models.CharField(_("Nombre"), max_length=60)
+    nombre_en = models.CharField(
+        _("Nombre en inglés"),
+        max_length=60,
+        blank=True,
+        help_text=_("Lo que ven tus clientas que leen en inglés. Vacío = el mismo nombre."),
+    )
     categoria = models.CharField(_("Categoría"), max_length=10, choices=Categoria.choices, default=Categoria.SESION)
     duracion_minutos = models.PositiveSmallIntegerField(_("Duración (min)"), default=120)
     color = models.CharField(_("Color"), max_length=10, choices=Color.choices, default=Color.HUESO)
@@ -44,6 +51,10 @@ class TipoCita(models.Model):
 
     def __str__(self):
         return self.nombre
+
+    def nombre_para(self, idioma: str | None = None) -> str:
+        """El nombre en el idioma de quien lo lee (las clientas en inglés ven ``nombre_en`` si lo hay)."""
+        return idiomas.texto(self, "nombre", idioma)
 
     @property
     def genera_cuidados(self) -> bool:
@@ -270,6 +281,9 @@ class SolicitudReserva(models.Model):
     presupuesto = models.CharField(_("Presupuesto orientativo"), max_length=60, blank=True)
     primer_tatuaje = models.BooleanField(_("Es mi primer tatuaje"), default=False)
     acepta_marketing = models.BooleanField(default=False)
+    idioma = models.CharField(
+        _("¿En qué idioma te escribo?"), max_length=2, choices=idiomas.OPCIONES, default=idiomas.IDIOMA_CLIENTES
+    )
     diseno_flash = models.ForeignKey(
         "catalogo.DisenoFlash", null=True, blank=True, on_delete=models.SET_NULL, related_name="solicitudes"
     )

@@ -6,6 +6,14 @@
   <div class="acciones"><a data-ayuda="{% translate "Crea otro texto de partida." %}" class="btn btn-primario" href="{% url 'mensajeria:plantilla_nueva' %}">{% icono "plus" %} {% translate "Nueva plantilla" %}</a></div>
 </header>
 {% include "mensajeria/_subnav.html" with seccion="plantillas" %}
+{% if sin_ingles or sin_espanol %}
+  <div class="aviso espacio-abajo">{% icono "mensajes" %}
+    <p class="texto-peq">
+      {% if sin_ingles %}{% blocktranslate count n=sin_ingles %}{{ n }} plantilla activa no tiene texto en inglés: a tus clientas en inglés les llegará en español.{% plural %}{{ n }} plantillas activas no tienen texto en inglés: a tus clientas en inglés les llegarán en español.{% endblocktranslate %}{% endif %}
+      {% if sin_espanol %}{% blocktranslate count n=sin_espanol %}{{ n }} plantilla activa no tiene texto en español: a tus clientas en español les llegará en inglés.{% plural %}{{ n }} plantillas activas no tienen texto en español: a tus clientas en español les llegarán en inglés.{% endblocktranslate %}{% endif %}
+    </p>
+  </div>
+{% endif %}
 <div class="pila-g">
   {% for grupo, lista in grupos.items %}
     <section>
@@ -14,9 +22,9 @@
         {% for p in lista %}
           <a class="bloque tarjeta-plantilla{% if not p.activa %} inactiva{% endif %}" href="{% url 'mensajeria:plantilla_editar' p.pk %}">
             <span class="fila-entre"><strong>{{ p.nombre }}</strong>
-              <span class="etiquetas">{% if p.predeterminada %}<span class="etiqueta etiqueta-mini etiqueta-solida">{% translate "Por defecto" %}</span>{% endif %}{% if p.es_promocional %}<span class="etiqueta etiqueta-mini">{% translate "Promo" %}</span>{% endif %}{% if not p.activa %}<span class="estado estado-apagado">{% translate "Inactiva" %}</span>{% endif %}</span>
+              <span class="etiquetas">{% for i in p.idiomas_escritos %}<span class="etiqueta etiqueta-mini mono" lang="{{ i }}">{{ i|upper }}</span>{% endfor %}{% for i in p.idiomas_que_faltan %}<span class="etiqueta etiqueta-mini etiqueta-falta mono" title="{% translate "Falta el texto en este idioma" %}">{% blocktranslate with i=i|upper %}sin {{ i }}{% endblocktranslate %}</span>{% endfor %}{% if p.predeterminada %}<span class="etiqueta etiqueta-mini etiqueta-solida">{% translate "Por defecto" %}</span>{% endif %}{% if p.es_promocional %}<span class="etiqueta etiqueta-mini">{% translate "Promo" %}</span>{% endif %}{% if not p.activa %}<span class="estado estado-apagado">{% translate "Inactiva" %}</span>{% endif %}</span>
             </span>
-            <span class="texto-peq texto-suave texto-pre">{{ p.cuerpo|truncatechars:150 }}</span>
+            <span class="texto-peq texto-suave texto-pre">{{ p.texto|truncatechars:150 }}</span>
           </a>
         {% endfor %}
       </div>

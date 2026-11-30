@@ -27,8 +27,9 @@ envVarGroups:
         generateValue: true
       - key: TAREAS_SECRETO
         generateValue: true
-      # Idioma del contenido para clientes (mensajes, consentimiento, plantillas de partida): es | en.
-      # Va en el grupo porque el cron de la bandeja también lo necesita.
+      # Idioma por defecto de la interfaz y de los nombres internos de las plantillas de partida: es | en.
+      # Lo que reciben las clientas va en el idioma de cada una (su ficha; inglés por defecto).
+      # Va en el grupo porque el cron de la bandeja y las migraciones (pre-deploy) también lo leen.
       - key: IDIOMA
         value: es
       - key: TIME_ZONE

@@ -7,12 +7,12 @@
   <meta name="robots" content="noindex, nofollow">
   <title>{% block titulo %}{% endblock %} · {{ ajustes.nombre }}</title>
   <link rel="stylesheet" href="{% static 'css/app.css' %}">
-  <script src="{% url 'catalogo_js' %}" defer></script>
+  <script src="{% url 'catalogo_js' %}?l={{ LANGUAGE_CODE }}" defer></script>
   <script src="{% static 'js/app.js' %}" defer></script>
   {% block cabeza %}{% endblock %}
 </head>
 <body class="publico kiosco">
-  <header class="publico-cabecera">{% include "componentes/marca.html" %}{% include "componentes/idioma.html" %}</header>
+  <header class="publico-cabecera">{% include "componentes/marca.html" %}{% include "componentes/idioma_enlaces.html" %}</header>
   <main id="principal" class="publico-cuerpo" tabindex="-1">{% block contenido %}{% endblock %}</main>
   <div id="avisos" class="avisos" aria-live="polite"></div>
   {% include "componentes/dialogos.html" %}

@@ -68,9 +68,11 @@ class TestTokens:
         assert token not in enlace.token_hash
         assert enlace.token_hash == tokens.hash_token(token)
 
-    def test_enlace_de_reserva_es_visible(self):
-        enlace, token = tokens.crear_enlace("reserva")
-        assert enlace.token_visible == token
+    def test_ningun_token_se_guarda_en_claro(self):
+        # La reserva y el catálogo tienen dirección fija: ya no hay tokens públicos que guardar en claro.
+        for proposito in ("reserva", "catalogo", "cita", "datos"):
+            enlace, token = tokens.crear_enlace(proposito)
+            assert enlace.token_visible == "" and token not in enlace.token_hash
 
     def test_caducado(self):
         _, token = tokens.crear_enlace("cita", caduca_en=timezone.now() - timedelta(seconds=1))

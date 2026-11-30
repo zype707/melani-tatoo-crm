@@ -1,9 +1,22 @@
 {% extends "base_publica.html" %}
 {% block titulo %}{% translate "Agenda cerrada" %}{% endblock %}
 {% block contenido %}
-<div class="error-pagina pila">
-  <p class="error-codigo">⏸</p>
-  <h1>{% translate "Agenda cerrada por ahora" %}</h1>
-  <p class="texto-suave">{% translate "En este momento no estoy aceptando nuevas solicitudes." %}{% if ajustes.instagram %} {% blocktranslate with instagram=ajustes.instagram %}Avisaré en @{{ instagram }} cuando vuelva a abrir.{% endblocktranslate %}{% endif %}</p>
+<div class="tl-rejilla">
+  <section class="tl-tarjeta tl-oscura tl-mensaje tl-aparece" aria-labelledby="t-cerrada">
+    <div>
+      <p class="tl-etiqueta">{% translate "Agenda" %}</p>
+      <h1 class="tl-titular" id="t-cerrada">{% translate "Agenda cerrada <em class='tl-gotica'>por ahora</em>" %}</h1>
+    </div>
+    <div class="tl-mensaje-pie">
+      <div class="tl-pila">
+        <p class="tl-entradilla">{% translate "En este momento no estoy aceptando nuevas solicitudes." %}{% if ajustes.instagram %} {% blocktranslate with instagram=ajustes.instagram %}Avisaré en @{{ instagram }} cuando vuelva a abrir.{% endblocktranslate %}{% endif %}</p>
+        <div class="tl-botones">
+          {% if ajustes.flash_publico %}<a class="tl-boton" href="{% url 'flash_publico' idioma=idioma_pagina %}">{% translate "Ver flash disponibles" %} <span class="tl-flecha" aria-hidden="true">↗</span></a>{% endif %}
+          {% if ajustes.instagram %}<a class="tl-boton tl-boton-linea" href="https://instagram.com/{{ ajustes.instagram }}" target="_blank" rel="noopener noreferrer">@{{ ajustes.instagram }} <span class="tl-flecha" aria-hidden="true">↗</span></a>{% endif %}
+        </div>
+      </div>
+      <p class="tl-signo" aria-hidden="true">—</p>
+    </div>
+  </section>
 </div>
 {% endblock %}

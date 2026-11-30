@@ -1,0 +1,14 @@
+{# Las tres direcciones fijas de una página pública (automático, español, inglés) con su botón de copiar. #}
+<ul class="enlaces-publicos">
+  {% for e in enlaces %}
+    <li class="enlace-publico-fila">
+      <span class="enlace-publico-idioma">{% if e.clave == "auto" %}{% icono "enlace" %}{% else %}<span class="etiqueta etiqueta-mini mono" lang="{{ e.clave }}">{{ e.clave|upper }}</span>{% endif %} <span class="texto-peq">{{ e.etiqueta }}</span></span>
+      <div class="fila enlace-fila">
+        <input type="text" id="url-{{ prefijo }}-{{ e.clave }}" class="mono" value="{{ e.url }}" readonly aria-label="{{ e.etiqueta }}">
+        <button type="button" class="btn btn-peq" data-copiar="#url-{{ prefijo }}-{{ e.clave }}" data-copiado="{% translate "Enlace copiado. Esta dirección no cambia nunca." %}" data-ayuda="{% translate "Copia esta dirección fija para tu bio, tu landing o un mensaje." %}">{% icono "copiar" %} {% translate "Copiar" %}</button>
+        <a class="btn btn-peq btn-fantasma" href="{{ e.url }}" target="_blank" rel="noopener" data-ayuda="{% translate "Abre la página como la ven tus clientas en este idioma." %}">{% icono "externo" %}<span class="solo-lectores">{% translate "Ver" %}</span></a>
+      </div>
+    </li>
+  {% endfor %}
+</ul>
+<p class="texto-peq texto-suave">{% translate "Son direcciones fijas: no caducan ni cambian, así que puedes ponerlas en tu bio, tu landing o tu funnel una sola vez. La automática abre la página en el idioma del navegador de cada visitante." %}</p>

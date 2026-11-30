@@ -7,6 +7,7 @@ from django.db.models.functions import Lower
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
+from apps.nucleo import idioma as idiomas
 from apps.nucleo.archivos import ruta_tatuajes
 
 
@@ -95,6 +96,13 @@ class Cliente(models.Model):
     fecha_nacimiento = models.DateField(_("Fecha de nacimiento"), null=True, blank=True)
     canal_preferido = models.CharField(
         _("Canal preferido"), max_length=10, choices=Canal.choices, default=Canal.WHATSAPP
+    )
+    idioma = models.CharField(
+        _("Idioma"),
+        max_length=2,
+        choices=idiomas.OPCIONES,
+        default=idiomas.IDIOMA_CLIENTES,
+        help_text=_("En este idioma se le preparan los mensajes y ve sus enlaces (cita, datos y reservas)."),
     )
     contacto_bloqueado = models.BooleanField(
         _("No contactar"), default=False, help_text=_("No se le preparará ningún mensaje, ni siquiera recordatorios.")

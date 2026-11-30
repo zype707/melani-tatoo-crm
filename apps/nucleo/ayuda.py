@@ -154,8 +154,8 @@ BOTONES = {
     "descargar_errores": ("descargar", _("Descargar filas con error"), "normal"),
     "importar": ("check", _("Importar"), "primario"),
     # Solicitudes y flash
-    "crear_enlace": ("enlace", _("Crear enlace"), "primario"),
-    "renovar_enlace": ("refrescar", _("Renovar enlace"), "normal"),
+    "pasar_idioma": ("", _("Pasar a inglés"), "fantasma"),
+    "filtro_idioma": ("", _("Todos los idiomas"), "normal"),
     "cerrar_agenda": ("candado", _("Cerrar agenda"), "fantasma"),
     "abrir_agenda": ("", _("Abrir agenda"), "primario"),
     "dar_cita": ("agenda", _("Dar cita"), "primario"),
@@ -588,14 +588,30 @@ PANTALLAS = [
     Pantalla(
         "plantillas",
         _("Plantillas"),
-        _("Los textos de partida de cada tipo de mensaje. Las variables entre llaves se rellenan solas."),
+        _(
+            "Los textos de partida de cada tipo de mensaje, en español y en inglés: a cada clienta le llega el de "
+            "su idioma. Las variables entre llaves se rellenan solas."
+        ),
         (
             Boton("nueva_plantilla", _("Crea otra plantilla (por ejemplo, para una campaña concreta).")),
-            Boton("insertar_variable", _("Inserta un dato que se rellena solo: {nombre}, {fecha_cita}, {estudio}…")),
+            Boton(
+                "insertar_variable",
+                _(
+                    "Inserta un dato que se rellena solo en el último cuadro en el que escribiste: {nombre}, "
+                    "{fecha_cita}, {enlace_reserva}…"
+                ),
+            ),
             Boton("guardar", _("Guarda la plantilla.")),
             Boton("eliminar", _("Borra la plantilla.")),
         ),
-        (_("La vista previa de la derecha usa datos de ejemplo: así ves cómo quedará."),),
+        (
+            _("La vista previa de la derecha usa datos de ejemplo: así ves cómo quedará en cada idioma."),
+            _(
+                "Basta con escribir un idioma. Si falta el de una clienta, le llega el otro y en la lista verás "
+                "«sin EN» o «sin ES» para que lo completes."
+            ),
+            _("{enlace_reserva} y {enlace_catalogo} llevan ya el idioma de cada clienta (/es/… o /en/…)."),
+        ),
         ("mensajeria:plantillas", "mensajeria:plantilla_nueva", "mensajeria:plantilla_editar"),
         "fidelizacion",
     ),
@@ -608,6 +624,7 @@ PANTALLAS = [
                 "buscador_clientes", _("Busca por nombre, un trozo del teléfono, email o @instagram. Atajo: tecla /.")
             ),
             Boton("filtro_rapido", _("Todos, con cita, VIP, nuevos del mes o quienes aceptan promociones.")),
+            Boton("filtro_idioma", _("Muestra solo a quienes escribes en español o en inglés.")),
             Boton("ordenar", _("Ordena por nombre, más recientes, última visita o mayor gasto.")),
             Boton("nuevo_cliente", _("Crea una ficha nueva. Atajo: tecla c.")),
             Boton(
@@ -617,14 +634,20 @@ PANTALLAS = [
             ),
             Boton("etiquetas", _("Crea o borra etiquetas para agrupar fichas (VIP, proyecto grande…).")),
         ),
-        (_("La fecha amarilla junto a un nombre es su próxima cita; si no tiene, verás cuándo vino por última vez."),),
+        (
+            _("La fecha amarilla junto a un nombre es su próxima cita; si no tiene, verás cuándo vino por última vez."),
+            _("ES o EN junto al nombre es el idioma en el que se le escribe."),
+        ),
         ("clientes:lista",),
         "clientes",
     ),
     Pantalla(
         "cliente_form",
         _("Nuevo cliente / Editar ficha"),
-        _("Datos de contacto, cumpleaños, canal preferido, consentimiento de promociones, etiquetas y notas privadas."),
+        _(
+            "Datos de contacto, cumpleaños, canal e idioma preferidos, consentimiento de promociones, etiquetas y "
+            "notas privadas."
+        ),
         (
             Boton("guardar", _("Guarda la ficha. Si el teléfono o el email ya existen en otra ficha, te avisará.")),
             Boton("cancelar", _("Vuelve sin guardar.")),
@@ -632,6 +655,10 @@ PANTALLAS = [
         (
             _("Basta con el nombre y un dato de contacto (teléfono, email o Instagram)."),
             _("Si marcas que acepta promociones, indica cómo lo aceptó: queda registrado."),
+            _(
+                "El idioma decide en qué idioma se le preparan los mensajes y ve sus páginas (cita, datos, "
+                "consentimiento). Por defecto, inglés."
+            ),
         ),
         ("clientes:nuevo", "clientes:editar"),
         "clientes",
@@ -647,6 +674,14 @@ PANTALLAS = [
             Boton("nueva_cita", _("Apunta una cita para esta persona.")),
             Boton("escribir_mensaje", _("Escríbele un mensaje suelto.")),
             Boton("editar", _("Cambia sus datos de contacto, etiquetas o notas.")),
+            Boton(
+                "pasar_idioma",
+                _(
+                    "Cambia en un clic el idioma en el que se le escribe. Sus mensajes pendientes se rehacen en el "
+                    "nuevo idioma (salvo los que editaste a mano)."
+                ),
+            ),
+            Boton("copiar", _("En «Sus enlaces», copia tu página de reservas o tu catálogo ya en su idioma.")),
             Boton("anadir_tatuaje", _("Registra un tatuaje para guardar fotos, sesiones y su aniversario.")),
             Boton("guardar_nota", _("Añade una nota a su historial (también puedes dictarla).")),
             Boton("registrar_consentimiento", _("Apunta que acepta promociones y cómo lo dijo.")),
@@ -813,13 +848,17 @@ PANTALLAS = [
         _("Solicitudes"),
         _(
             "Las peticiones que llegan desde tu página pública de reservas (con fotos de referencia). "
-            "Comparte el enlace en tu bio de Instagram."
+            "Su dirección es fija: ponla una vez en tu bio, tu landing o tu funnel y no tendrás que cambiarla."
         ),
         (
-            Boton("copiar", _("Copia tu enlace de reservas para pegarlo en Instagram, WhatsApp o tu web.")),
-            Boton("ver", _("Abre tu página de reservas tal y como la ven tus clientas.")),
-            Boton("crear_enlace", _("Crea tu enlace público de reservas.")),
-            Boton("renovar_enlace", _("Crea un enlace nuevo y anula el anterior (tendrás que cambiarlo en tu bio).")),
+            Boton(
+                "copiar",
+                _(
+                    "Copia una de las tres direcciones: la automática (abre la página en el idioma del navegador), "
+                    "la de español (/es/reserva/) o la de inglés (/en/reserva/)."
+                ),
+            ),
+            Boton("ver", _("Abre tu página de reservas tal y como la ven tus clientas en ese idioma.")),
             Boton("cerrar_agenda", _("Deja de aceptar solicitudes; la página lo indica. Ábrela cuando quieras.")),
             Boton("abrir_agenda", _("Vuelve a aceptar solicitudes.")),
             Boton(
@@ -827,7 +866,14 @@ PANTALLAS = [
                 _("Debajo del enlace ves cuánta gente lo abrió en 30 días. Ábrelo para ver el gráfico por días."),
             ),
         ),
-        (_("Las pestañas separan las nuevas, las aceptadas sin fecha, las que ya tienen cita y las rechazadas."),),
+        (
+            _("Las pestañas separan las nuevas, las aceptadas sin fecha, las que ya tienen cita y las rechazadas."),
+            _(
+                "Quien envía una solicitud elige en qué idioma quiere que le escribas: su ficha se crea con ese "
+                "idioma y tus respuestas preparadas salen en él."
+            ),
+            _("Los enlaces antiguos (/r/…) siguen funcionando: llevan solos a la dirección nueva."),
+        ),
         ("solicitudes:lista",),
         "solicitudes",
     ),
@@ -872,7 +918,7 @@ PANTALLAS = [
                 "WhatsApp al pegar el enlace."
             ),
             _("Son cifras aproximadas: quien entra desde el móvil y desde el ordenador cuenta como dos personas."),
-            _("Si renuevas el enlace, las cifras siguen sumando: se cuentan por tipo de enlace, no por dirección."),
+            _("Las visitas en español y en inglés suman juntas: se cuentan por página, no por dirección."),
         ),
         ("panel:visitas",),
         "solicitudes",
@@ -884,12 +930,18 @@ PANTALLAS = [
         (
             Boton("nuevo_diseno", _("Sube un diseño con su precio y tamaño.")),
             Boton("estado_flash", _("Cambia el estado de un diseño con un toque.")),
-            Boton("publicar_catalogo", _("Crea la página pública del catálogo para compartirla.")),
-            Boton("ocultar_catalogo", _("La página deja de verse (no se borra nada).")),
-            Boton("renovar_enlace", _("Crea un enlace nuevo y anula el anterior.")),
+            Boton("publicar_catalogo", _("Publica la página del catálogo. Su dirección es fija: /catalogo/.")),
+            Boton(
+                "ocultar_catalogo",
+                _("La página deja de verse (no se borra nada). Al volver a publicarla, la dirección es la misma."),
+            ),
+            Boton("copiar", _("Copia la dirección automática, la de español o la de inglés.")),
             Boton("ver_estadisticas", _("Cuánta gente abre tu catálogo: entradas y personas únicas, por días.")),
         ),
-        (_("Marca un diseño como «repetible» si lo tatúas más de una vez."),),
+        (
+            _("Marca un diseño como «repetible» si lo tatúas más de una vez."),
+            _("Si rellenas el título y la descripción en inglés, quien ve el catálogo en inglés los lee así."),
+        ),
         ("catalogo:lista", "catalogo:nuevo", "catalogo:editar"),
         "flash",
     ),
@@ -1102,7 +1154,8 @@ CAPITULOS = [
                 "Puedes apagarlas todas en [[mi_cuenta]]."
             ),
             _(
-                "Cambia el idioma de la interfaz con [[idioma]]. Los mensajes a clientes van siempre en el idioma del estudio."
+                "Cambia el idioma de la interfaz con [[idioma]]. Los mensajes a cada clienta van en su idioma, el "
+                "que tiene en su ficha."
             ),
             _(
                 "**Tus redes a un clic:** en [[mi_cuenta]] pega el enlace del panel donde gestionas tus redes y tendrás "
@@ -1194,7 +1247,9 @@ CAPITULOS = [
             ),
         ),
         _(
-            "Los textos que ven tus clientas (mensajes, consentimiento) van en el idioma del estudio, que se elige en el servidor."
+            "Los textos que ven tus clientas (bienvenida, política de señas, cuidados, privacidad y consentimiento) "
+            "tienen versión en español y en inglés en Ajustes: cada clienta ve la de su idioma. Si dejas la inglesa "
+            "vacía, se muestra la española."
         ),
         ("ajustes", "configuracion_agenda"),
     ),
@@ -1349,7 +1404,10 @@ CAPITULOS = [
         _("Tu página pública para pedir cita, con fotos."),
         _("Tus clientas rellenan un formulario con su idea y sus referencias; tú decides desde Solicitudes."),
         (
-            _("Ve a **Solicitudes** y pulsa [[crear_enlace]]. Luego [[copiar]] y pégalo en tu bio de Instagram."),
+            _(
+                "Ve a **Solicitudes** y pulsa [[copiar]] junto a la dirección que quieras: la automática, la de español "
+                "o la de inglés. Pégala en tu bio, tu landing o tu funnel: es fija y no caduca."
+            ),
             _("Cuando llegue una solicitud, el menú lo marcará con un número amarillo. Ábrela."),
             _("Revisa la idea y las fotos. Si quieres, pulsa [[analizar_ia]] para estimar sesiones."),
             _(
@@ -1524,8 +1582,8 @@ PREGUNTAS = [
     (
         _("¿Cómo cambio el idioma?"),
         _(
-            "Con los botones ES · EN del menú. Cambia la interfaz; los mensajes para clientas van en el idioma del "
-            "estudio."
+            "Con los botones ES · EN del menú. Cambia la interfaz, no lo que reciben tus clientas: cada una tiene su "
+            "idioma en la ficha (por defecto, inglés) y sus mensajes y páginas salen en él."
         ),
     ),
     (
@@ -1620,7 +1678,7 @@ def primeros_pasos(usuario) -> list[Paso]:
     from apps.clientes.models import Cliente
     from apps.mensajeria.models import MensajePreparado
 
-    from .models import AjustesEstudio, EnlacePublico
+    from .models import AjustesEstudio, EnlacePublico, VisitaEnlace
 
     ajustes = AjustesEstudio.obtener()
     marcados = set(getattr(usuario, "ayudas_cerradas", None) or [])
@@ -1683,10 +1741,10 @@ def primeros_pasos(usuario) -> list[Paso]:
         Paso(
             "reservas",
             str(_("Comparte tu enlace de reservas")),
-            str(_("Crea tu página pública y pega el enlace en tu bio de Instagram.")),
+            str(_("Copia su dirección fija (en español, en inglés o automática) y pégala en tu bio o tu landing.")),
             _url("solicitudes:lista"),
             str(_("Ir a Solicitudes")),
-            EnlacePublico.objects.filter(proposito=EnlacePublico.Proposito.RESERVA).exists() or manual("reservas"),
+            VisitaEnlace.objects.filter(proposito=EnlacePublico.Proposito.RESERVA).exists() or manual("reservas"),
             False,
         )
     )

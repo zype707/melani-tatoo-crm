@@ -18,10 +18,12 @@ class DisenoForm(forms.ModelForm):
         model = DisenoFlash
         fields = [
             "titulo",
+            "titulo_en",
             "precio",
             "tamano",
             "zona_sugerida",
             "descripcion",
+            "descripcion_en",
             "estado",
             "repetible",
             "publico",

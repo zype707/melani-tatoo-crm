@@ -36,6 +36,7 @@ def sesion(estudio):
 
 
 def cliente(nombre="Ana", consentimiento=False, **extra):
+    extra.setdefault("idioma", "es")  # los textos de estos tests están en español
     c = Cliente.objects.create(nombre=nombre, telefono=extra.pop("telefono", "+14075550123"), **extra)
     if consentimiento:
         c.dar_consentimiento("presencial")

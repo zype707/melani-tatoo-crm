@@ -84,10 +84,17 @@ Acceso (usuario + contraseña, la guarda el navegador)
 ├─ Mi cuenta                 nombre, contraseña, enlace a tu panel de redes sociales, ayudas
 └─ Cómo usar                 tutorial, primeros pasos, qué hace cada botón, preguntas frecuentes, glosario
 
-Páginas públicas (sin cuenta, con token):
+Páginas públicas del estudio (dirección fija, estética de la landing):
+  /reserva/      formulario de solicitud de reserva (idioma del navegador)
+  /es/reserva/   … siempre en español        /en/reserva/   … siempre en inglés
+  /catalogo/     catálogo flash público, opcional (idioma del navegador)
+  /es/catalogo/  … siempre en español        /en/catalogo/  … siempre en inglés
+
+Páginas personales (sin cuenta, con token; en el idioma de la clienta, ?lang=es|en para cambiarlo):
   /c/<token>/   la clienta confirma, cancela o pide cambiar su cita
-  /r/<token>/   formulario de solicitud de reserva con imágenes
-  /f/<token>/   catálogo flash público (opcional)
+  /d/<token>/   la clienta completa los datos que faltan en su ficha
+
+Los enlaces antiguos /r/<token>/ y /f/<token>/ redirigen a las direcciones fijas.
 ```
 
 En **móvil** hay una barra inferior (Hoy · Agenda · Mensajes · Clientes · Más) y el botón **?** arriba. En **escritorio** hay una barra lateral con **Ayuda** y **Cómo usar** abajo. Si guardaste el enlace de tus redes en *Mi cuenta*, sale en el menú (y como icono en la barra superior del móvil) y se abre en otra pestaña.
@@ -108,7 +115,10 @@ Atajos de teclado: <kbd>/</kbd> buscar · <kbd>n</kbd> nueva cita · <kbd>c</kbd
 - **Cierre de sesión:** registra el pago, las notas y si el tatuaje queda terminado. Si el tipo de cita lo indica, arranca la secuencia de cuidados.
 
 ### Solicitudes de reserva
-- Página pública con imágenes de referencia (hasta 5 de 8 MB) y comprobación de edad.
+- Página pública con **dirección fija** (`/reserva/`, `/es/reserva/`, `/en/reserva/`): la versión sin idioma detecta el del navegador (si no es español ni inglés, inglés); las otras dos fijan el idioma, para enlazarlas desde la landing o el funnel o mandárselas a cada clienta en el suyo. Abrir o cerrar la agenda no cambia la dirección.
+- Con la **estética de la landing** (monocromo «papel con tinta viva»: tarjetas bento sobre un fondo de tinta líquida WebGL que reacciona al cursor, al clic y al scroll; Inter Tight, UnifrakturMaguntia y JetBrains Mono), igual que el catálogo y las páginas de cita y datos. Respeta `prefers-reduced-motion`.
+- Quien la rellena elige en qué idioma quiere que le escriban; su ficha nace con ese idioma.
+- Imágenes de referencia (hasta 5 de 8 MB) y comprobación de edad.
 - Protegida con honeypot, sello de tiempo firmado, límite por IP y límite global diario.
 - La bandeja «Solicitudes» permite aprobar, convertir en cita, rechazar o marcar como spam. El spam se purga con sus imágenes.
 - Al convertir una solicitud se crea o vincula la clienta (detecta duplicados por teléfono o email). El tatuaje se crea con las imágenes de referencia copiadas.
@@ -118,7 +128,8 @@ Atajos de teclado: <kbd>/</kbd> buscar · <kbd>n</kbd> nueva cita · <kbd>c</kbd
   - No cuentan la artista con la sesión iniciada (botón «Ver»), los robots ni las vistas previas de Instagram, WhatsApp, etc. Se guarda una fila por enlace, día y visitante (`VisitaEnlace`), así que la tabla crece poco.
 
 ### Clientes
-- **Ficha:** datos de contacto con teléfono normalizado a E.164, fecha de nacimiento con edad mínima configurable, canal preferido (WhatsApp o SMS), bloqueo de contacto, notas privadas y etiquetas libres.
+- **Ficha:** datos de contacto con teléfono normalizado a E.164, fecha de nacimiento con edad mínima configurable, canal preferido (WhatsApp o SMS), **idioma preferido** (español o inglés; inglés por defecto), bloqueo de contacto, notas privadas y etiquetas libres.
+- **Idioma por clienta:** decide en qué idioma se le preparan los mensajes y ve sus páginas (cita, datos, consentimiento). Se cambia en un clic desde la ficha (sus mensajes pendientes no editados se rehacen en el nuevo idioma), se filtra en la lista, se importa con la columna `idioma`/`language` y la propia clienta lo elige al pedir cita o al completar sus datos. En la ficha, «Sus enlaces» da la página de reservas y el catálogo ya en su idioma.
 - **Consentimiento de marketing** con fecha y origen (presencial, formulario, verbal…), historial de cambios y baja con un clic. Al dar de baja, los mensajes promocionales pendientes se descartan.
 - **Datos de salud:** alergias, medicación, anticoagulantes, diabetes, epilepsia, problemas cardíacos, embarazo o lactancia, piel y otros. Generan un aviso destacado en la ficha y en la cita.
 - **Consentimiento informado digital:** modo quiosco a pantalla completa. La clienta revisa sus datos, responde el cuestionario de salud y firma con el dedo. Se genera un PDF con el texto exacto de la versión vigente, la firma y su huella SHA-256. Se registra quién firmó, cuándo y desde qué IP.
@@ -150,7 +161,8 @@ Atajos de teclado: <kbd>/</kbd> buscar · <kbd>n</kbd> nueva cita · <kbd>c</kbd
   - Filtro «Datos incompletos» en Clientes y tarjeta «Fichas incompletas» en Hoy.
 
 ### Mensajería
-- **Plantillas** con variables (`{nombre}`, `{fecha_cita}`, `{hora_cita}`, `{enlace_cita}`, `{enlace_reserva}`, `{enlace_datos}`, `{tatuaje}`, `{aniversario}`, `{estudio}`, `{artista}`…). Las variables se validan, hay vista previa en vivo y una plantilla predeterminada por categoría. Vienen 22 plantillas de serie (la de «Completar datos» se crea también en estudios ya desplegados, en el pre-deploy). Si la clienta no tiene nombre, `{nombre}` desaparece limpiamente («¡Hola!»).
+- **Plantillas en español e inglés:** cada plantilla tiene un texto por idioma y a cada clienta le llega el suyo (si falta, el otro, y la bandeja lo marca). Las variables salen en su idioma: fechas, zona, cuidados, tipo de cita y `{enlace_reserva}` / `{enlace_catalogo}` con `/es/…` o `/en/…`.
+- **Plantillas** con variables (`{nombre}`, `{fecha_cita}`, `{hora_cita}`, `{enlace_cita}`, `{enlace_reserva}`, `{enlace_catalogo}`, `{enlace_datos}`, `{tatuaje}`, `{aniversario}`, `{estudio}`, `{artista}`…). Las variables se validan, hay vista previa en vivo y una plantilla predeterminada por categoría. Vienen 22 plantillas de serie (la de «Completar datos» se crea también en estudios ya desplegados, en el pre-deploy). Si la clienta no tiene nombre, `{nombre}` desaparece limpiamente («¡Hola!»).
 - **«Mensajes de hoy»:**
   - Bandeja diaria agrupada y filtrable por categoría, con prioridad.
   - Cada mensaje tiene vista previa editable y los botones WhatsApp, SMS/RCS, Copiar, Posponer, Descartar y Marcar enviado.
@@ -198,7 +210,7 @@ Atajos de teclado: <kbd>/</kbd> buscar · <kbd>n</kbd> nueva cita · <kbd>c</kbd
   - Exportación CSV protegida contra inyección de fórmulas y auditada.
 - **Flash:**
   - Catálogo con imagen, precio, tamaño, zona sugerida y estado (disponible, reservado o vendido). Los diseños pueden ser repetibles.
-  - La página pública es opcional y tiene su propio token. Desde un diseño se puede pedir cita, lo que rellena la solicitud.
+  - La página pública es opcional y tiene dirección fija (`/catalogo/`, `/es/catalogo/`, `/en/catalogo/`); publicarla u ocultarla no la cambia. Cada diseño puede tener título y descripción en inglés. Desde un diseño se puede pedir cita, lo que rellena la solicitud.
 
 ### Ayuda integrada
 Pensada para que alguien sin experiencia pueda usar la app desde el primer día, sin manual aparte:
@@ -230,9 +242,9 @@ Pensada para que alguien sin experiencia pueda usar la app desde el primer día,
 | **CSP sin `unsafe-inline` en scripts ni estilos** | Todo el JS vive en archivos estáticos y se activa con atributos `data-*`. Una inyección de HTML no puede ejecutar código. |
 | **Una sola instancia con disco persistente** | Las fotos, firmas y PDFs son privados y no pueden ir a un CDN público. Para un estudio con una usuaria, un disco con snapshots diarios es más sencillo y barato que un almacenamiento de objetos. |
 | **Tareas de disco vía endpoint interno** | Los cron jobs de Render no pueden montar el disco. Las tareas que tocan archivos (copia, limpieza) las ejecuta el web service al recibir una petición autenticada del cron. |
-| **Tokens públicos guardados como hash** | Si alguien leyera la base de datos, no podría reconstruir los enlaces de las clientes. Solo los dos enlaces del estudio (reservas y catálogo) guardan el token visible, para que ella pueda copiarlos. |
+| **Tokens personales guardados como hash** | Si alguien leyera la base de datos, no podría reconstruir los enlaces de las clientas (cita, datos). La página de reservas y el catálogo no usan token: son públicos por diseño y tienen dirección fija, para ponerla una vez en la bio, la landing o el funnel. |
 | **La IA propone, ella aprueba** | Ningún texto de la IA se envía ni se guarda solo. Siempre acaba en un campo editable. |
-| **Interfaz bilingüe, contenido en el idioma del estudio** | Cada persona elige ES/EN (cookie) y las páginas públicas siguen el idioma del navegador de la clienta. Lo que reciben las clientas (mensajes, variables como `{fecha_cita}`, PDF de consentimiento, textos legales) va siempre en el idioma de `IDIOMA`, para que un mensaje no mezcle idiomas aunque quien lo revisa use la interfaz en otro. Los textos en español son los `msgid` y el inglés vive en `locale/en`. |
+| **Interfaz bilingüe, contenido en el idioma de cada clienta** | Cada persona elige ES/EN para la interfaz (cookie). Cada clienta tiene su idioma en la ficha (`Cliente.idioma`, inglés por defecto; lo elige ella al pedir cita o al completar sus datos): sus mensajes, variables como `{fecha_cita}` o `{enlace_reserva}`, sus páginas de cita y de datos y el PDF de consentimiento salen en él, aunque quien los revisa use la interfaz en otro. Las plantillas y los textos del estudio (bienvenida, señas, cuidados, privacidad, consentimiento) se guardan en los dos idiomas (`campo` en español, `campo_en` en inglés); si falta uno se usa el otro. Las cadenas de la interfaz en español son los `msgid` y el inglés vive en `locale/en`. |
 | **Edad mínima 18 por defecto** | En Florida, los menores de 16 no pueden tatuarse (salvo excepciones médicas) y los de 16–17 necesitan presencia y consentimiento notarial de un progenitor. Para simplificar y reducir riesgos, el valor por defecto es 18, configurable hasta un mínimo de 16. |
 
 ## 5. Arquitectura
@@ -314,7 +326,7 @@ Restricciones importantes:
 **Páginas públicas**
 - Tokens de 256 bits (`secrets.token_urlsafe(32)`), guardados como **hash SHA-256**, con caducidad, revocación y contador de usos. El formato se valida antes de consultar la base de datos.
   - Los enlaces de cita caducan 2 días después de la cita.
-  - Los de reservas y catálogo duran un año y se pueden renovar al instante, lo que invalida el anterior.
+  - La página de reservas y el catálogo ya no usan token: tienen dirección fija. Los enlaces con token anteriores (`/r/…`, `/f/…`) redirigen a ella, así que nada de lo compartido se rompe.
 - Límites por IP: reserva 5/hora (y 150/día en total), página de cita 20/hora, catálogo 120 cada 10 minutos. Las IPs se leen de `X-Forwarded-For` solo a través del número configurado de proxies de confianza.
 - **Subidas estrictas:**
   - Tamaño máximo comprobado antes de leer el cuerpo (413).
@@ -395,6 +407,16 @@ Nunca se usa para decorar ni en el fondo. Si en una pantalla hay más de dos o t
 - Zonas táctiles de al menos 44 px. Se respeta `prefers-reduced-motion`.
 - Los gráficos SVG tienen título, leyenda, tooltips nativos y una tabla equivalente. Las series se distinguen por **relleno sólido frente a trama**, no solo por color.
 
+### Páginas públicas: la estética de la landing
+
+La página de reservas, el catálogo y las páginas de cita y datos no usan el estilo del CRM sino el de la landing de ink_mels (`templates/base_publica.html`, `static/css/publico.css`, `static/js/publico.js`):
+
+- **Editorial monocromo**, sin color de acento: papel `#e7e7e4`, tarjetas `#f6f6f4` y `#0c0c0e`, grafito `#1c1c20`, texto secundario `#6a6a70` (el `#76767c` de la landing, un punto más oscuro para cumplir WCAG AA). Las fotos van en escala de grises (el color real se ve en «Ver en grande»).
+- **Tipografía con roles fijos:** Inter Tight (300–500) para todo, titulares en 400 con interletrado −0.045em; UnifrakturMaguntia solo para el logo y una palabra clave de cada titular; JetBrains Mono 11 px en mayúsculas para etiquetas y datos.
+- **Tarjetas bento** (máx. 1180 px, radio 14 px, separación 20 px) que alternan claras y negras y abren con una etiqueta mono con punto; nav en píldora negra translúcida; botones píldora con flecha ↗.
+- **Fondo de tinta viva:** un canvas WebGL a media resolución (~30 fps, en pausa con la pestaña oculta) que se arremolina con el cursor, ondula al hacer clic y se desplaza con el scroll. Sin WebGL queda un fondo de manchas en CSS; con `prefers-reduced-motion`, un fotograma quieto y sin animaciones.
+- Todo cumple la CSP estricta: sin estilos ni scripts en línea, fuentes autoalojadas.
+
 ## 9. Instalación local
 
 Requisitos: Python 3.13 y PostgreSQL 16 o superior (necesita las extensiones `btree_gist` y `unaccent`, incluidas en el paquete *contrib* habitual).
@@ -453,7 +475,7 @@ Abre http://localhost:8000 y entra con ese usuario y contraseña (deja que el na
 | `HSTS_SEGUNDOS` | no | `31536000` | |
 | `PROPIETARIA_USUARIO` / `PROPIETARIA_PASSWORD` | en el primer despliegue | vacío | Cuenta de la propietaria que crea `crear_cuenta --desde-entorno` (pre-deploy) si aún no existe. Nunca modifica una cuenta existente. |
 | `PROPIETARIA_NOMBRE` | no | el usuario | Nombre que muestra la app para esa cuenta |
-| `IDIOMA` | no | `es` | Idioma del contenido para clientes (mensajes, PDF de consentimiento, textos legales y plantillas de partida): `es` o `en`. La interfaz la elige cada persona. |
+| `IDIOMA` | no | `es` | Idioma por defecto de la interfaz y de los nombres internos de las plantillas de partida: `es` o `en`. Lo que reciben las clientas va en el idioma de cada una (su ficha). |
 | `OPENAI_API_KEY` | no | vacío | Sin clave, el asistente se desactiva y todo lo demás funciona igual |
 | `IA_MODELO` | no | `gpt-6-luna` | Modelo de OpenAI. **Verifica el ID vigente** antes de desplegar (ver §17). |
 | `IA_LIMITE_MENSUAL` | no | `300` | Peticiones de IA al mes (también ajustable en Ajustes, sin superar este tope) |
@@ -548,7 +570,7 @@ Se entra con **usuario y contraseña**. No hay registro, alta ni segundo factor.
 4. **Al terminar**, pulsa *Cerrar sesión*: pago, notas y si el tatuaje está terminado. La secuencia de cuidados arranca sola y los mensajes aparecerán en su día.
 5. **Solicitudes nuevas:** revísalas en «Solicitudes» (el triaje IA ayuda). *Aprobar* prepara la respuesta y *Convertir* crea la clienta, el tatuaje y la cita.
 6. **Campañas:** en *Mensajes → Campañas*, elige un segmento y una plantilla, revisa el recuento y reparte los envíos en varios días. Solo se incluyen las clientes con consentimiento de marketing.
-7. **Comparte tu enlace de reservas:** en *Solicitudes → Enlace*, por ejemplo en la bio de Instagram. Si recibes spam, *Renovar* invalida el anterior.
+7. **Comparte tu enlace de reservas:** en *Solicitudes* copia la dirección fija que prefieras (automática, `/es/reserva/` o `/en/reserva/`) y ponla en tu bio, tu landing o tu funnel. No caduca ni cambia; para dejar de recibir solicitudes, *Cerrar agenda*.
 
 ## 14. Tareas programadas
 
@@ -688,4 +710,4 @@ Las pruebas cubren los caminos críticos:
 
 ---
 
-**Licencias de terceros:** HTMX (BSD-2-Clause, en `static/vendor/`), Archivo y Atkinson Hyperlegible (SIL OFL 1.1, en `static/fuentes/`). Los iconos son propios.
+**Licencias de terceros:** HTMX (BSD-2-Clause, en `static/vendor/`); Archivo, Atkinson Hyperlegible, Inter Tight, UnifrakturMaguntia y JetBrains Mono (SIL OFL 1.1, en `static/fuentes/`). Los iconos son propios.

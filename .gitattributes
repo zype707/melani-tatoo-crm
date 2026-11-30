@@ -1,0 +1,2 @@
+# El CSV de ejemplo debe conservar sus finales de línea CRLF (los que genera la app y espera Excel).
+*.csv -text

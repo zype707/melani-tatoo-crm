@@ -1,55 +1,71 @@
 {% extends "base_publica.html" %}
 {% block titulo %}{% translate "Tu cita" %}{% endblock %}
 {% block contenido %}
-<div class="pila-g">
-  {% if hecho == "confirmada" %}<div class="alerta" role="status">{% icono "check" %}<p>{% translate "¡Cita confirmada! Nos vemos pronto." %}</p></div>
-  {% elif hecho == "cancelada" %}<div class="aviso" role="status">{% icono "check" %}<p>{% translate "Cita cancelada. Gracias por avisar." %}</p></div>
-  {% elif hecho == "reprogramar" %}<div class="alerta" role="status">{% icono "check" %}<p>{% translate "Recibido. Te escribiremos para proponerte otra fecha." %}</p></div>{% endif %}
+<div class="tl-rejilla">
+  {% if hecho %}
+    <div class="tl-ancho tl-aviso tl-aparece" role="status">
+      <p>{% if hecho == "confirmada" %}{% translate "¡Cita confirmada! Nos vemos pronto." %}{% elif hecho == "cancelada" %}{% translate "Cita cancelada. Gracias por avisar." %}{% elif hecho == "reprogramar" %}{% translate "Recibido. Te escribiremos para proponerte otra fecha." %}{% endif %}</p>
+    </div>
+  {% endif %}
 
-  <div>
-    <span class="texto-suave">{% if cita.cliente.nombre %}{% blocktranslate with nombre=cita.cliente.nombre %}Hola, {{ nombre }}{% endblocktranslate %}{% else %}{% translate "Hola" %}{% endif %}</span>
-    <h1>{% translate "Tu cita" %}</h1>
-  </div>
-
-  <section class="bloque bloque-hueso cita-publica" aria-label="{% translate "Datos de la cita" %}">
-    <p class="cita-publica-dia">{{ cita.inicio|fecha_larga|capfirst }}</p>
-    <p class="cifra">{{ cita.inicio|hora }}</p>
-    <p>{% blocktranslate with tipo=cita.tipo duracion_minutos=cita.duracion_minutos|duracion %}{{ tipo }} · {{ duracion_minutos }} aprox.{% endblocktranslate %}</p>
-    <p><span class="estado {% if cita.estado == 'confirmada' %}estado-ok{% endif %}">{{ cita.get_estado_display }}</span></p>
-    {% if ajustes.direccion %}<p>{% icono "agenda" %} {{ ajustes.direccion }}</p>{% endif %}
+  <section class="tl-tarjeta tl-oscura tl-cita-hero tl-aparece" aria-labelledby="t-cita">
+    <div>
+      <p class="tl-etiqueta">{% if cita.cliente.nombre %}{% blocktranslate with nombre=cita.cliente.nombre %}Hola, {{ nombre }}{% endblocktranslate %}{% else %}{% translate "Hola" %}{% endif %}<span class="tl-etiqueta-dato">{{ cita.get_estado_display }}</span></p>
+      <h1 class="tl-titular-medio" id="t-cita">{% translate "Tu <em class='tl-gotica'>cita</em>" %}</h1>
+    </div>
+    <div>
+      <p class="tl-cita-dia">{{ cita.inicio|fecha_larga|capfirst }}</p>
+      <p class="tl-cita-hora">{{ cita.inicio|hora }}</p>
+    </div>
+    <dl class="tl-datos">
+      <div><dt>{% translate "Sesión" %}</dt><dd>{{ tipo }}</dd></div>
+      <div><dt>{% translate "Duración" %}</dt><dd>{% blocktranslate with duracion=cita.duracion_minutos|duracion %}{{ duracion }} aprox.{% endblocktranslate %}</dd></div>
+      {% if ajustes.direccion %}<div class="tl-ancho"><dt>{% translate "Dónde" %}</dt><dd>{{ ajustes.direccion }}</dd></div>{% endif %}
+    </dl>
   </section>
 
-  {% if cita.puede_gestionarla_cliente %}
-    {% if cita.estado == "solicitada" %}
-      <form method="post">{% csrf_token %}<input type="hidden" name="accion" value="confirmar">
-        <button type="submit" class="btn btn-primario btn-bloque">{% icono "check" %} {% translate "Confirmo que voy" %}</button>
-      </form>
+  <div class="tl-pila tl-cita-lado">
+    {% if cita.puede_gestionarla_cliente %}
+      {% if cita.estado == "solicitada" %}
+        <form method="post" class="tl-tarjeta tl-aparece">{% csrf_token %}<input type="hidden" name="accion" value="confirmar">
+          <p class="tl-etiqueta">{% translate "¿Vienes?" %}</p>
+          <p class="tl-texto">{% translate "Confírmame que vienes y te guardo el hueco." %}</p>
+          <p class="espacio-arriba"><button type="submit" class="tl-boton tl-boton-grande tl-boton-bloque">{% translate "Confirmo que voy" %} <span class="tl-flecha" aria-hidden="true">↗</span></button></p>
+        </form>
+      {% endif %}
+
+      <details class="tl-tarjeta tl-desplegable tl-aparece" {% if reprogramar_form.errors %}open{% endif %}>
+        <summary>{% translate "Necesito otra fecha" %}</summary>
+        <form method="post" class="tl-desplegable-cuerpo">{% csrf_token %}<input type="hidden" name="accion" value="reprogramar">
+          {{ reprogramar_form }}
+          <button type="submit" class="tl-boton">{% translate "Enviar petición" %} <span class="tl-flecha" aria-hidden="true">↗</span></button>
+        </form>
+      </details>
+
+      <details class="tl-tarjeta tl-desplegable tl-aparece" {% if cancelar_form.errors %}open{% endif %}>
+        <summary>{% translate "Cancelar la cita" %}</summary>
+        <form method="post" class="tl-desplegable-cuerpo">{% csrf_token %}<input type="hidden" name="accion" value="cancelar">
+          {% with politica=ajustes|en_idioma:"politica_senas" %}{% if politica %}<p class="tl-texto-peq">{{ politica }}</p>{% endif %}{% endwith %}
+          {{ cancelar_form }}
+          <button type="submit" class="tl-boton tl-boton-linea" data-confirmar="{% translate "¿Seguro que quieres cancelar tu cita?" %}" data-confirmar-si="{% translate "Sí, cancelar" %}">{% translate "Cancelar mi cita" %}</button>
+        </form>
+      </details>
+    {% else %}
+      <div class="tl-tarjeta tl-aparece">
+        <p class="tl-etiqueta">{% translate "Tu cita" %}</p>
+        <p class="tl-texto">{% if cita.estado == "cancelada" %}{% translate "Esta cita está cancelada." %}{% if ajustes.telefono %} {% blocktranslate with telefono=ajustes.telefono %}Si quieres una nueva, escríbenos al {{ telefono }}.{% endblocktranslate %}{% endif %}{% else %}{% translate "Esta cita ya no se puede modificar desde aquí." %}{% if ajustes.telefono %} {% blocktranslate with telefono=ajustes.telefono %}Escríbenos al {{ telefono }}.{% endblocktranslate %}{% endif %}{% endif %}</p>
+      </div>
     {% endif %}
+  </div>
 
-    <details class="desplegable bloque" {% if reprogramar_form.errors %}open{% endif %}>
-      <summary>{% icono "reloj" %} {% translate "Necesito otra fecha" %}</summary>
-      <form method="post" class="formulario">{% csrf_token %}<input type="hidden" name="accion" value="reprogramar">
-        {{ reprogramar_form }}
-        <button type="submit" class="btn">{% translate "Enviar petición" %}</button>
-      </form>
-    </details>
-
-    <details class="desplegable bloque">
-      <summary>{% icono "x" %} {% translate "Cancelar la cita" %}</summary>
-      <form method="post" class="formulario">{% csrf_token %}<input type="hidden" name="accion" value="cancelar">
-        <p class="texto-peq">{{ ajustes.politica_senas }}</p>
-        {{ cancelar_form }}
-        <button type="submit" class="btn btn-peligro" data-confirmar="{% translate "¿Seguro que quieres cancelar tu cita?" %}" data-confirmar-si="{% translate "Sí, cancelar" %}">{% translate "Cancelar mi cita" %}</button>
-      </form>
-    </details>
-  {% elif cita.estado == "cancelada" %}
-    <p class="texto-suave">{% translate "Esta cita está cancelada." %}{% if ajustes.telefono %} {% blocktranslate with telefono=ajustes.telefono %}Si quieres una nueva, escríbenos al {{ telefono }}.{% endblocktranslate %}{% endif %}</p>
-  {% else %}
-    <p class="texto-suave">{% translate "Esta cita ya no se puede modificar desde aquí." %}{% if ajustes.telefono %} {% blocktranslate with telefono=ajustes.telefono %}Escríbenos al {{ telefono }}.{% endblocktranslate %}{% endif %}</p>
-  {% endif %}
-
-  {% if ajustes.texto_cuidados and cita.tipo.genera_cuidados %}
-    <section class="bloque"><div class="bloque-titulo"><h2>{% translate "Antes y después" %}</h2></div><p class="texto-pre texto-peq">{{ ajustes.texto_cuidados }}</p></section>
-  {% endif %}
+  {% with cuidados=ajustes|en_idioma:"texto_cuidados" %}
+    {% if cuidados and cita.tipo.genera_cuidados %}
+      <section class="tl-tarjeta tl-ancho tl-aparece tl-aparece-scroll" aria-labelledby="t-cuidados">
+        <p class="tl-etiqueta">{% translate "Cuidados" %}</p>
+        <h2 class="tl-titulo" id="t-cuidados">{% translate "Antes y después" %}</h2>
+        <p class="tl-texto espacio-arriba">{{ cuidados }}</p>
+      </section>
+    {% endif %}
+  {% endwith %}
 </div>
 {% endblock %}

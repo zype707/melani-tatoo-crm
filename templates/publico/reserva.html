@@ -1,48 +1,62 @@
 {% extends "base_publica.html" %}
 {% block titulo %}{% translate "Pide tu cita" %}{% endblock %}
 {% block contenido %}
-<div class="pila-g">
-  <header class="reserva-cabecera">
-    <span class="texto-suave">{{ ajustes.nombre_artista|default:ajustes.nombre }}{% if ajustes.eslogan %} · {{ ajustes.eslogan }}{% endif %}</span>
-    <h1>{% translate "Pide tu cita" %}</h1>
-    <p class="texto-pre">{{ ajustes.reserva_bienvenida }}</p>
-  </header>
+<div class="tl-rejilla">
+  <section class="tl-tarjeta tl-oscura tl-intro tl-aparece" aria-labelledby="t-reserva">
+    <p class="tl-etiqueta">{% translate "Reserva" %} · {{ ajustes.nombre_artista|default:ajustes.nombre }}</p>
+    <h1 class="tl-titular" id="t-reserva">{% translate "Pide tu <em class='tl-gotica'>cita</em>" %}</h1>
+    {% with eslogan=ajustes|en_idioma:"eslogan" %}{% if eslogan %}<p class="tl-mono tl-suave">{{ eslogan }}</p>{% endif %}{% endwith %}
+    <p class="tl-entradilla tl-texto">{{ ajustes|en_idioma:"reserva_bienvenida" }}</p>
+    <ol class="tl-lista">
+      <li><span class="tl-num">1</span><div><strong>{% translate "Cuéntame tu idea" %}</strong><span>{% translate "Zona, tamaño y referencias. Cuanto más detalle, mejor." %}</span></div></li>
+      <li><span class="tl-num">2</span><div><strong>{% translate "Te escribo" %}</strong><span>{% translate "Reviso cada idea personalmente y te contesto en unos días." %}</span></div></li>
+      <li><span class="tl-num">3</span><div><strong>{% translate "Reservamos tu fecha" %}</strong><span>{% translate "Con una seña que se descuenta del precio final." %}</span></div></li>
+    </ol>
+    {% if catalogo %}<p><a class="tl-boton tl-boton-linea" href="{% url 'flash_publico' idioma=idioma_pagina %}">{% translate "Ver flash disponibles" %} <span class="tl-flecha" aria-hidden="true">↗</span></a></p>{% endif %}
+  </section>
 
-  {% if diseno %}
-    <div class="bloque bloque-hueso fila">
-      <img class="flash-mini" src="{% url 'flash_publico_imagen' token=token pk=diseno.pk %}" alt="" width="96" height="96">
-      <div><span class="texto-peq">{% translate "Flash elegido" %}</span><p class="cifra-peq"><strong>{{ diseno.titulo }}</strong></p>{% if diseno.precio %}<p>{{ diseno.precio|dinero }}</p>{% endif %}</div>
-    </div>
-  {% endif %}
-
-  <form method="post" enctype="multipart/form-data" class="pila-g" novalidate>
+  <form method="post" enctype="multipart/form-data" class="tl-formulario" novalidate>
     {% csrf_token %}
+    {% if diseno %}
+      <div class="tl-tarjeta tl-elegido tl-aparece">
+        <div class="tl-foto"><img src="{% url 'flash_publico_imagen' pk=diseno.pk %}" alt="" width="240" height="240"></div>
+        <div>
+          <p class="tl-etiqueta">{% translate "Flash elegido" %}</p>
+          <p class="tl-titulo">{{ diseno|en_idioma:"titulo" }}</p>
+          {% if diseno.precio %}<p class="tl-precio">{{ diseno.precio|dinero }}</p>{% endif %}
+        </div>
+      </div>
+    {% endif %}
+
     {% if form.non_field_errors or form.t.errors or form.web.errors %}
-      <div class="alerta" role="alert">{% icono "alerta" %}<div>{% for e in form.non_field_errors %}<p>{{ e }}</p>{% endfor %}{% for e in form.t.errors %}<p>{{ e }}</p>{% endfor %}{% for e in form.web.errors %}<p>{{ e }}</p>{% endfor %}</div></div>
+      <div class="tl-aviso" role="alert"><div>{% for e in form.non_field_errors %}<p>{{ e }}</p>{% endfor %}{% for e in form.t.errors %}<p>{{ e }}</p>{% endfor %}{% for e in form.web.errors %}<p>{{ e }}</p>{% endfor %}</div></div>
     {% elif form.errors %}
-      <div class="alerta" role="alert">{% icono "alerta" %}<p>{% translate "Revisa los campos marcados." %}</p></div>
+      <div class="tl-aviso" role="alert"><p>{% translate "Revisa los campos marcados." %}</p></div>
     {% endif %}
     {{ form.t }}
     <div class="trampa" aria-hidden="true">{{ form.web.label_tag }}{{ form.web }}</div>
 
-    <section class="bloque" aria-labelledby="t-tu">
-      <div class="bloque-titulo"><h2 id="t-tu">{% translate "Sobre ti" %}</h2></div>
-      <div class="formulario-2">
+    <section class="tl-tarjeta tl-aparece" aria-labelledby="t-tu">
+      <p class="tl-etiqueta">{% translate "Paso 1 de 4" %}</p>
+      <h2 class="tl-seccion-titulo" id="t-tu"><span class="tl-seccion-letra" aria-hidden="true">A.</span><span class="tl-titulo">{% translate "Sobre ti" %}</span></h2>
+      <div class="tl-form-rejilla">
         {{ form.nombre.as_field_group }}
         {{ form.apellidos.as_field_group }}
         {{ form.telefono.as_field_group }}
         {{ form.email.as_field_group }}
         {{ form.instagram.as_field_group }}
         {{ form.fecha_nacimiento.as_field_group }}
+        <div class="tl-ancho">{{ form.idioma.as_field_group }}</div>
       </div>
-      <p class="ayuda espacio-arriba">{% blocktranslate with edad_minima=ajustes.edad_minima %}Te contestaré por WhatsApp o SMS. Hace falta tener al menos {{ edad_minima }} años.{% endblocktranslate %}</p>
+      <p class="ayuda">{% blocktranslate with edad_minima=ajustes.edad_minima %}Te contestaré por WhatsApp o SMS. Hace falta tener al menos {{ edad_minima }} años.{% endblocktranslate %}</p>
     </section>
 
-    <section class="bloque" aria-labelledby="t-idea">
-      <div class="bloque-titulo"><h2 id="t-idea">{% translate "Tu tatuaje" %}</h2></div>
-      <div class="formulario">
+    <section class="tl-tarjeta tl-aparece" aria-labelledby="t-idea">
+      <p class="tl-etiqueta">{% translate "Paso 2 de 4" %}</p>
+      <h2 class="tl-seccion-titulo" id="t-idea"><span class="tl-seccion-letra" aria-hidden="true">B.</span><span class="tl-titulo">{% translate "Tu tatuaje" %}</span></h2>
+      <div class="tl-form-pila">
         {{ form.descripcion.as_field_group }}
-        <div class="formulario-2">
+        <div class="tl-form-rejilla">
           {{ form.zona.as_field_group }}
           {{ form.tamano.as_field_group }}
           {{ form.estilo.as_field_group }}
@@ -53,23 +67,31 @@
       </div>
     </section>
 
-    <section class="bloque" aria-labelledby="t-cuando">
-      <div class="bloque-titulo"><h2 id="t-cuando">{% translate "Cuándo" %}</h2></div>
-      <div class="formulario-2">
+    <section class="tl-tarjeta tl-aparece" aria-labelledby="t-cuando">
+      <p class="tl-etiqueta">{% translate "Paso 3 de 4" %}</p>
+      <h2 class="tl-seccion-titulo" id="t-cuando"><span class="tl-seccion-letra" aria-hidden="true">C.</span><span class="tl-titulo">{% translate "Cuándo" %}</span></h2>
+      <div class="tl-form-rejilla">
         {{ form.fechas_preferidas.as_field_group }}
         {{ form.presupuesto.as_field_group }}
       </div>
-      {% if ajustes.politica_senas %}<p class="ayuda espacio-arriba texto-pre">{{ ajustes.politica_senas }}</p>{% endif %}
+      {% with politica=ajustes|en_idioma:"politica_senas" %}{% if politica %}<p class="tl-texto-peq">{{ politica }}</p>{% endif %}{% endwith %}
     </section>
 
-    <section class="bloque formulario" aria-label="{% translate "Privacidad" %}">
-      <p class="texto-peq texto-pre">{{ ajustes.texto_privacidad }}</p>
-      {{ form.acepta_privacidad.as_field_group }}
-      {{ form.acepta_marketing.as_field_group }}
+    <section class="tl-tarjeta tl-aparece" aria-labelledby="t-privacidad">
+      <p class="tl-etiqueta">{% translate "Paso 4 de 4" %}</p>
+      <h2 class="tl-seccion-titulo" id="t-privacidad"><span class="tl-seccion-letra" aria-hidden="true">D.</span><span class="tl-titulo">{% translate "Privacidad" %}</span></h2>
+      <div class="tl-form-pila">
+        <p class="tl-texto-peq">{{ ajustes|en_idioma:"texto_privacidad" }}</p>
+        {{ form.acepta_privacidad.as_field_group }}
+        {{ form.acepta_marketing.as_field_group }}
+      </div>
     </section>
 
-    <button type="submit" class="btn btn-primario btn-bloque btn-grande">{% icono "enviar" %} {% translate "Enviar solicitud" %}</button>
+    <div class="tl-tarjeta tl-oscura tl-envio tl-aparece">
+      <p class="tl-etiqueta">{% translate "Último paso" %}</p>
+      <p class="tl-titulo">{% translate "Tu idea, mi arte." %}</p>
+      <button type="submit" class="tl-boton tl-boton-grande tl-boton-bloque">{% translate "Enviar solicitud" %} <span class="tl-flecha" aria-hidden="true">↗</span></button>
+    </div>
   </form>
 </div>
 {% endblock %}
-{% block pie %}{{ ajustes.nombre }}{% if ajustes.instagram %} · <a href="https://instagram.com/{{ ajustes.instagram }}" rel="noopener noreferrer" target="_blank">@{{ ajustes.instagram }}</a>{% endif %}{% if ajustes.direccion %} · {{ ajustes.direccion }}{% endif %}{% endblock %}

@@ -24,7 +24,7 @@ def firma(vacia=False):
 
 @pytest.fixture
 def cliente(db):
-    return Cliente.objects.create(nombre="Lucía", apellidos="Méndez", telefono="+14075550123")
+    return Cliente.objects.create(nombre="Lucía", apellidos="Méndez", telefono="+14075550123", idioma="es")
 
 
 def datos(**extra):
@@ -58,6 +58,22 @@ class TestConsentimiento:
         assert c.conservar_hasta.year == c.firmado_en.year + 2
         assert DatosSalud.objects.get(cliente=cliente).diabetes
         assert c.firma.name.startswith("privado/consentimientos/")
+
+    def test_en_el_idioma_de_la_clienta(self, cliente_verificado, cliente):
+        cliente.idioma = "en"
+        cliente.save()
+        url = reverse("clientes:consentimiento", args=[cliente.pk])
+        html = cliente_verificado.get(url).content.decode()
+        assert "INFORMED CONSENT" in html and '<html lang="en">' in html
+        cliente_verificado.post(url, datos())
+        c = ConsentimientoInformado.objects.get()
+        assert c.respuestas["idioma"] == "en" and "INFORMED CONSENT" in c.texto
+        assert c.pdf.read().startswith(b"%PDF")
+
+    def test_puede_firmarlo_en_el_otro_idioma(self, cliente_verificado, cliente):
+        url = reverse("clientes:consentimiento", args=[cliente.pk]) + "?lang=en"
+        cliente_verificado.post(url, datos())
+        assert ConsentimientoInformado.objects.get().respuestas["idioma"] == "en"
 
     def test_firma_vacia_rechazada(self, cliente_verificado, cliente):
         r = cliente_verificado.post(

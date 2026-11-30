@@ -9,7 +9,7 @@ from django.utils.translation import get_language
 from django.utils.translation import gettext as _
 
 from apps.clientes.models import Tatuaje
-from apps.nucleo.idioma import idioma_ia
+from apps.nucleo.idioma import de_cliente, idioma_ia
 from apps.nucleo.models import AjustesEstudio
 
 from . import proveedor
@@ -79,12 +79,19 @@ def _ejecutar(funcion: str, usuario, llamada):
         uso.save()
 
 
-def _voz() -> str:
+def _voz(idioma: str | None = None) -> str:
+    """Instrucciones de estilo. ``idioma``: el de la clienta; sin él, el del mensaje que se responde."""
     a = AjustesEstudio.obtener()
     ejemplos = redactar_pii(a.ia_ejemplos, 2500)
+    linea_idioma = (
+        f"Idioma: {idioma_ia(idioma)}."
+        if idioma
+        else "Idioma: el mismo del mensaje recibido (español o inglés); si no se sabe, "
+        f"{idioma_ia(settings.LANGUAGE_CODE)}."
+    )
     partes = [
         f"Escribes en nombre de {a.firma}, tatuadora de {a.nombre} (Orlando, Florida).",
-        f"Idioma: {idioma_ia(settings.LANGUAGE_CODE)}. Mensajes para WhatsApp o SMS: breves (2-4 frases), cálidos y directos.",
+        f"{linea_idioma} Mensajes para WhatsApp o SMS: breves (2-4 frases), cálidos y directos.",
         f"Tono: {a.ia_tono or 'cercano y profesional'}",
         "Reglas: no inventes precios, fechas, ofertas ni enlaces que no te den. Nunca menciones salud ni datos médicos. "
         "Como mucho un emoji. Sin firmas tipo 'Atentamente'. Devuelve solo el texto del mensaje.",
@@ -119,9 +126,8 @@ def redactar_mensaje(cliente, objetivo: str, instrucciones: str = "", borrador: 
         borrador_actual=redactar_pii(borrador, 1500),
         cliente=perfil_cliente(cliente),
     )
-    return _ejecutar(
-        Funcion.REDACTAR, usuario, _texto(_voz() + "\nRedacta el mensaje para este cliente.", entrada, 400)
-    )
+    voz = _voz(de_cliente(cliente))
+    return _ejecutar(Funcion.REDACTAR, usuario, _texto(voz + "\nRedacta el mensaje para este cliente.", entrada, 400))
 
 
 # --- 2. Triaje de solicitudes ---------------------------------------------------------------
@@ -234,9 +240,12 @@ def sugerencias_retencion(cliente, usuario=None) -> dict:
     _comprobar()
     entrada = _datos(cliente=perfil_cliente(cliente))
     instrucciones = (
-        _voz() + "\nEste cliente lleva tiempo sin venir. Da 3 ideas concretas y realistas para recuperarlo "
+        _voz(de_cliente(cliente))
+        + "\nEste cliente lleva tiempo sin venir. Da 3 ideas concretas y realistas para recuperarlo "
         "(sin descuentos agresivos) y un mensaje corto listo para enviar. Si no acepta promociones, el mensaje "
-        "debe ser de seguimiento del tatuaje, nunca promocional."
+        "debe ser de seguimiento del tatuaje, nunca promocional. "
+        f"Las ideas son para la tatuadora: escríbelas en {idioma_ia(get_language())}. El mensaje, en el idioma "
+        "de la clienta indicado arriba."
     )
     return _ejecutar(
         Funcion.RETENCION, usuario, lambda p: p.json(instrucciones, entrada, "retencion", ESQUEMA_RETENCION)
@@ -267,7 +276,7 @@ def respuesta_sugerida(texto_recibido: str, cliente=None, indicaciones: str = ""
         indicaciones=redactar_pii(indicaciones, 400),
         cliente=perfil_cliente(cliente) if cliente else None,
     )
-    instrucciones = _voz() + (
+    instrucciones = _voz(de_cliente(cliente) if cliente else None) + (
         "\nTe paso un mensaje que ha recibido la tatuadora. Propón una respuesta. Si preguntan precio o fecha y no "
         "los tienes, responde que lo confirmas enseguida en lugar de inventarlo."
     )

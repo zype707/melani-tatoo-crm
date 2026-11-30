@@ -1,5 +1,5 @@
-<div id="vista-previa" class="burbuja-previa" aria-live="polite">
-  <p class="texto-pre">{{ vista_previa|default:"Escribe el texto para verlo aquí." }}</p>
-  {% if desconocidas %}<p class="error">{% translate "Variables que no existen:" %} {% for v in desconocidas %}{{ "{" }}{{ v }}{{ "}" }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>{% endif %}
-  {% if caracteres %}<span class="texto-peq">{% blocktranslate %}{{ caracteres }} caracteres{% endblocktranslate %}</span>{% endif %}
+<div id="vista-previa-{{ p.idioma }}" class="burbuja-previa" aria-live="polite" lang="{{ p.idioma }}">
+  <p class="texto-pre">{% if p.vista_previa %}{{ p.vista_previa }}{% else %}<span class="texto-suave">{% translate "Sin texto en este idioma: se enviará el del otro." %}</span>{% endif %}</p>
+  {% if p.desconocidas %}<p class="error">{% translate "Variables que no existen:" %} {% for v in p.desconocidas %}{{ "{" }}{{ v }}{{ "}" }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>{% endif %}
+  {% if p.caracteres %}<span class="texto-peq">{% blocktranslate with caracteres=p.caracteres %}{{ caracteres }} caracteres{% endblocktranslate %}</span>{% endif %}
 </div>

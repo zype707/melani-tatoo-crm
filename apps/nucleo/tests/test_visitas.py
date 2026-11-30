@@ -18,18 +18,16 @@ ORDENADOR = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome
 
 
 @pytest.fixture
-def reserva():
-    _e, token = tokens.crear_enlace(Proposito.RESERVA, dias=365)
-    return reverse("reserva_publica", args=[token])
+def reserva(db):
+    return reverse("reserva_publica", kwargs={"idioma": "es"})
 
 
 @pytest.fixture
-def catalogo():
+def catalogo(db):
     ajustes = AjustesEstudio.obtener()
     ajustes.flash_publico = True
     ajustes.save()
-    _e, token = tokens.crear_enlace(Proposito.CATALOGO, dias=365)
-    return reverse("flash_publico", args=[token])
+    return reverse("flash_publico", kwargs={"idioma": "es"})
 
 
 def visitar(client, url, agente=MOVIL, ip="203.0.113.7"):
@@ -71,10 +69,15 @@ class TestRecuento:
         visitar(cliente_verificado, reserva)
         assert not VisitaEnlace.objects.exists()
 
-    def test_enlace_invalido_no_cuenta(self, client):
-        url = reverse("reserva_publica", args=["x" * 43])
-        assert visitar(client, url).status_code == 404
+    def test_redirecciones_no_cuentan(self, client):
+        assert visitar(client, "/r/" + "x" * 43 + "/").status_code == 302
+        assert visitar(client, "/reserva/").status_code == 302
         assert not VisitaEnlace.objects.exists()
+
+    def test_los_dos_idiomas_suman_juntos(self, client):
+        visitar(client, "/es/reserva/")
+        visitar(client, "/en/reserva/")
+        assert visitas.totales(Proposito.RESERVA) == {"entradas": 2, "personas": 1}
 
     def test_enviar_el_formulario_no_es_una_entrada(self, client, reserva):
         client.post(reserva, {}, HTTP_USER_AGENT=MOVIL)
@@ -130,7 +133,11 @@ class TestPantallas:
         html = cliente_verificado.get(reverse("panel:inicio")).content.decode()
         assert 'id="t-visitas"' in html and reverse("panel:visitas") in html
 
-    def test_sin_enlaces_no_hay_tarjeta_en_hoy(self, cliente_verificado):
+    def test_sin_paginas_activas_ni_visitas_no_hay_tarjeta_en_hoy(self, cliente_verificado):
+        ajustes = AjustesEstudio.obtener()
+        ajustes.reservas_activas = False
+        ajustes.flash_publico = False
+        ajustes.save()
         assert 'id="t-visitas"' not in cliente_verificado.get(reverse("panel:inicio")).content.decode()
 
     def test_cifras_en_solicitudes_y_flash(self, cliente_verificado, reserva, catalogo):

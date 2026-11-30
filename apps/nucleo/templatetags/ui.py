@@ -218,3 +218,51 @@ def ayuda_marcado(texto):
     from apps.nucleo.ayuda import marcado
 
     return marcado(texto)
+
+
+# --- Idiomas de las páginas para clientas -------------------------------------------------------------
+
+
+@register.filter
+def en_idioma(obj, campo: str) -> str:
+    """Texto que el estudio escribe en los dos idiomas, en el de la página: ``{{ ajustes|en_idioma:"politica_senas" }}``."""
+    from apps.nucleo.idioma import texto
+
+    return texto(obj, campo)
+
+
+@register.simple_tag(takes_context=True)
+def enlaces_idioma(context) -> list[dict]:
+    """Selector ES/EN de las páginas públicas y personales: enlaces (no un formulario) a la misma página
+    en el otro idioma. En las fijas (``/es/reserva/``) cambia el prefijo; en las de token, añade ``?lang=``."""
+    from django.urls import NoReverseMatch, reverse
+
+    from apps.nucleo.idioma import IDIOMAS, NOMBRES, actual
+
+    request = context.get("request")
+    if request is None:
+        return []
+    match = getattr(request, "resolver_match", None)
+    codigo_actual = actual()
+    enlaces = []
+    for codigo in IDIOMAS:
+        parametros = request.GET.copy()
+        parametros.pop("hecho", None)
+        ruta = request.path
+        if match and "idioma" in match.kwargs:
+            try:
+                ruta = reverse(match.view_name, kwargs={**match.kwargs, "idioma": codigo})
+            except NoReverseMatch:
+                parametros["lang"] = codigo
+        else:
+            parametros["lang"] = codigo
+        consulta = parametros.urlencode()
+        enlaces.append(
+            {
+                "codigo": codigo,
+                "nombre": NOMBRES[codigo],
+                "url": f"{ruta}?{consulta}" if consulta else ruta,
+                "activo": codigo == codigo_actual,
+            }
+        )
+    return enlaces

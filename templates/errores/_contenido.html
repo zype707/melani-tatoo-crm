@@ -1,0 +1,28 @@
+{# Cuerpo común de las páginas de error: con la estética de la landing en páginas para clientas y la del CRM en el resto. #}
+{% if pagina_publica %}
+<div class="tl-rejilla">
+  <section class="tl-tarjeta tl-oscura tl-mensaje tl-aparece" aria-labelledby="t-error">
+    <div>
+      <p class="tl-etiqueta">{% translate "Error" %} {{ codigo }}</p>
+      <h1 class="tl-titular" id="t-error">{{ titulo }}</h1>
+    </div>
+    <div class="tl-mensaje-pie">
+      <div class="tl-pila">
+        <p class="tl-entradilla">{{ texto }}</p>
+        <div class="tl-botones">
+          {% if ajustes.reservas_activas %}<a class="tl-boton" href="{% url 'reserva_publica' idioma=idioma_pagina %}">{% translate "Pide tu cita" %} <span class="tl-flecha" aria-hidden="true">↗</span></a>{% endif %}
+          {% if ajustes.flash_publico %}<a class="tl-boton tl-boton-linea" href="{% url 'flash_publico' idioma=idioma_pagina %}">{% translate "Ver flash disponibles" %} <span class="tl-flecha" aria-hidden="true">↗</span></a>{% endif %}
+        </div>
+      </div>
+      <p class="tl-signo" aria-hidden="true">{{ codigo }}</p>
+    </div>
+  </section>
+</div>
+{% else %}
+<div class="error-pagina pila">
+  <p class="error-codigo">{{ codigo }}</p>
+  <h1>{{ titulo }}</h1>
+  <p class="texto-suave">{{ texto }}</p>
+  <p><a class="btn btn-primario" href="/">{{ volver }}</a></p>
+</div>
+{% endif %}

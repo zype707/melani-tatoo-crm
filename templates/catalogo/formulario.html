@@ -6,12 +6,14 @@
   {% csrf_token %}
   <section class="bloque">
     <div class="formulario-2">
-      <div class="ancho-completo">{{ form.titulo.as_field_group }}</div>
+      <div>{{ form.titulo.as_field_group }}</div>
+      <div>{{ form.titulo_en.as_field_group }}</div>
       {{ form.precio.as_field_group }}
       {{ form.tamano.as_field_group }}
       {{ form.zona_sugerida.as_field_group }}
       {{ form.estado.as_field_group }}
       <div class="ancho-completo">{{ form.descripcion.as_field_group }}</div>
+      <div class="ancho-completo">{{ form.descripcion_en.as_field_group }}</div>
       <div class="ancho-completo">{{ form.archivo.as_field_group }}</div>
       {{ form.repetible.as_field_group }}
       {{ form.publico.as_field_group }}

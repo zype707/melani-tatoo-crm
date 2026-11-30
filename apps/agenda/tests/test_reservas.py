@@ -1,4 +1,3 @@
-import time
 from datetime import date
 from io import BytesIO
 
@@ -13,7 +12,6 @@ from apps.agenda.forms import FIRMA_TIEMPO
 from apps.agenda.models import SolicitudReserva
 from apps.clientes.models import Cliente, FotoTatuaje
 from apps.mensajeria.predeterminados import crear_predeterminados
-from apps.nucleo import tokens
 from apps.nucleo.models import AjustesEstudio
 
 pytestmark = pytest.mark.django_db
@@ -51,8 +49,7 @@ def datos(**extra):
 
 @pytest.fixture
 def url_reserva(db):
-    _, token = tokens.crear_enlace("reserva", dias=365)
-    return reverse("reserva_publica", args=[token])
+    return reverse("reserva_publica", kwargs={"idioma": "es"})
 
 
 class TestPaginaPublica:
@@ -61,8 +58,11 @@ class TestPaginaPublica:
         assert r.status_code == 200
         assert "Pide tu cita" in r.content.decode()
 
-    def test_token_invalido(self, client, db):
-        assert client.get(reverse("reserva_publica", args=["a" * 43])).status_code == 404
+    def test_direcciones_fijas(self, client, db):
+        assert reverse("reserva_publica", kwargs={"idioma": "es"}) == "/es/reserva/"
+        assert reverse("reserva_publica", kwargs={"idioma": "en"}) == "/en/reserva/"
+        assert reverse("reserva_auto") == "/reserva/"
+        assert client.get("/fr/reserva/").status_code == 404
 
     def test_envio_con_imagenes(self, client, url_reserva):
         r = client.post(url_reserva, {**datos(), "imagenes": [png(), png("b.png")]})
@@ -181,7 +181,87 @@ class TestBandejaSolicitudes:
         assert r.status_code == 200
         assert "wa.me/14075550190" in r.content.decode()
 
-    def test_renovar_enlace_invalida_el_anterior(self, cliente_verificado, url_reserva, client):
-        cliente_verificado.post(reverse("solicitudes:enlace"), {"accion": "renovar"})
-        time.sleep(0)
-        assert client.get(url_reserva).status_code == 404
+    def test_la_direccion_no_cambia_al_cerrar_y_abrir(self, cliente_verificado, url_reserva, client):
+        r = cliente_verificado.get(reverse("solicitudes:lista"))
+        html = r.content.decode()
+        for ruta in ("/reserva/", "/es/reserva/", "/en/reserva/"):
+            assert f"https://estudio.test{ruta}" in html
+        assert "renovar" not in html.lower()
+        cliente_verificado.post(reverse("solicitudes:enlace"), {"accion": "cerrar"})
+        assert "Agenda cerrada" in client.get(url_reserva).content.decode()
+        cliente_verificado.post(reverse("solicitudes:enlace"), {"accion": "abrir"})
+        assert "Pide tu cita" in client.get(url_reserva).content.decode()
+
+    def test_respuestas_en_el_idioma_que_eligio(self, cliente_verificado, client):
+        crear_predeterminados()
+        client.post(reverse("reserva_publica", kwargs={"idioma": "en"}), datos(idioma="en"))
+        s = SolicitudReserva.objects.get()
+        r = cliente_verificado.get(reverse("solicitudes:detalle", args=[s.pk]))
+        assert "Hi Sofía" in r.content.decode() or "Hey Sofía" in r.content.decode()
+
+
+class TestIdiomaYEnlacesFijos:
+    def test_cada_direccion_en_su_idioma(self, client, db):
+        es = client.get("/es/reserva/", HTTP_ACCEPT_LANGUAGE="en")
+        en = client.get("/en/reserva/", HTTP_ACCEPT_LANGUAGE="es")
+        assert es["Content-Language"] == "es" and '<html lang="es">' in es.content.decode()
+        assert "Pide tu cita" in es.content.decode()
+        assert en["Content-Language"] == "en" and '<html lang="en">' in en.content.decode()
+        assert "Book your appointment" in en.content.decode()
+
+    def test_sin_idioma_detecta_el_navegador(self, client, db):
+        r = client.get("/reserva/?flash=3", HTTP_ACCEPT_LANGUAGE="es-419,es;q=0.9,en;q=0.5")
+        assert r.status_code == 302 and r["Location"] == "/es/reserva/?flash=3"
+        assert "Accept-Language" in r["Vary"]
+        r = client.get("/reserva/", HTTP_ACCEPT_LANGUAGE="fr-FR,de;q=0.8")
+        assert r["Location"] == "/en/reserva/"  # ni español ni inglés: inglés, como las clientas nuevas
+        r = client.get("/reserva/", HTTP_ACCEPT_LANGUAGE="fr;q=0.9,es;q=0.4")
+        assert r["Location"] == "/es/reserva/"
+
+    def test_enlaces_antiguos_con_token_siguen_funcionando(self, client, db):
+        r = client.get("/r/" + "a" * 43 + "/", HTTP_ACCEPT_LANGUAGE="en")
+        assert r.status_code == 302 and r["Location"] == "/en/reserva/"
+        assert client.get("/r/viejo/gracias/", HTTP_ACCEPT_LANGUAGE="es")["Location"] == "/es/reserva/"
+
+    def test_selector_de_idioma_cambia_de_direccion(self, client, db):
+        html = client.get("/es/reserva/?flash=7").content.decode()
+        assert 'href="/en/reserva/?flash=7"' in html
+
+    def test_el_formulario_propone_el_idioma_de_la_pagina(self, client, db):
+        html = client.get("/en/reserva/").content.decode()
+        assert '<input type="radio" name="idioma" value="en" id="id_idioma_1" checked>' in html
+        html = client.get("/es/reserva/").content.decode()
+        assert '<input type="radio" name="idioma" value="es" id="id_idioma_0" checked>' in html
+
+    def test_la_solicitud_guarda_el_idioma_y_la_ficha_lo_hereda(self, client, cliente_verificado, db):
+        crear_predeterminados()
+        client.post("/en/reserva/", datos(idioma="es"))
+        s = SolicitudReserva.objects.get()
+        assert s.idioma == "es"
+        cliente_verificado.post(reverse("solicitudes:aprobar", args=[s.pk]))
+        s.refresh_from_db()
+        assert s.cliente.idioma == "es"
+
+    def test_sin_campo_de_idioma_usa_el_de_la_pagina(self, client, db):
+        r = client.post("/en/reserva/", datos())
+        assert r.status_code == 302 and r["Location"] == "/en/reserva/gracias/"
+        assert SolicitudReserva.objects.get().idioma == "en"
+
+    def test_ficha_existente_toma_el_idioma_elegido(self, client, cliente_verificado, db):
+        crear_predeterminados()
+        existente = Cliente.objects.create(nombre="Sofi", telefono="+14075550190", idioma="en")
+        client.post("/es/reserva/", datos(idioma="es"))
+        cliente_verificado.post(reverse("solicitudes:aprobar", args=[SolicitudReserva.objects.get().pk]))
+        existente.refresh_from_db()
+        assert existente.idioma == "es"
+
+    def test_textos_del_estudio_en_su_idioma(self, client, db):
+        a = AjustesEstudio.obtener()
+        a.politica_senas = "Seña de 80 dólares."
+        a.politica_senas_en = "80 dollar deposit."
+        a.save()
+        assert "80 dollar deposit." in client.get("/en/reserva/").content.decode()
+        assert "Seña de 80 dólares." in client.get("/es/reserva/").content.decode()
+        a.politica_senas_en = ""
+        a.save()
+        assert "Seña de 80 dólares." in client.get("/en/reserva/").content.decode()  # sin versión: la otra

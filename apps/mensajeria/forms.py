@@ -12,11 +12,14 @@ from .models import Campana, Categoria, FechaDestacada, PasoCuidado, Plantilla
 class PlantillaForm(forms.ModelForm):
     class Meta:
         model = Plantilla
-        fields = ["nombre", "categoria", "cuerpo", "es_promocional", "predeterminada", "activa"]
-        widgets = {"cuerpo": forms.Textarea(attrs={"rows": 7, "data-editor-plantilla": True})}
+        fields = ["nombre", "categoria", "cuerpo", "cuerpo_en", "es_promocional", "predeterminada", "activa"]
+        widgets = {
+            "cuerpo": forms.Textarea(attrs={"rows": 7, "data-editor-plantilla": True}),
+            "cuerpo_en": forms.Textarea(attrs={"rows": 7, "data-editor-plantilla": True}),
+        }
 
-    def clean_cuerpo(self):
-        cuerpo = self.cleaned_data["cuerpo"]
+    @staticmethod
+    def _variables_validas(cuerpo: str) -> str:
         malas = variables.desconocidas(cuerpo)
         if malas:
             raise forms.ValidationError(
@@ -25,8 +28,17 @@ class PlantillaForm(forms.ModelForm):
             )
         return cuerpo
 
+    def clean_cuerpo(self):
+        return self._variables_validas(self.cleaned_data["cuerpo"])
+
+    def clean_cuerpo_en(self):
+        return self._variables_validas(self.cleaned_data["cuerpo_en"])
+
     def clean(self):
         datos = super().clean()
+        vacios = not (datos.get("cuerpo") or "").strip() and not (datos.get("cuerpo_en") or "").strip()
+        if vacios and not self.has_error("cuerpo") and not self.has_error("cuerpo_en"):
+            self.add_error("cuerpo", _("Escribe el texto al menos en un idioma."))
         if datos.get("categoria") in (Categoria.CUMPLEANOS, Categoria.FECHA_DESTACADA, Categoria.CAMPANA):
             datos["es_promocional"] = True  # siempre requieren consentimiento
         return datos
@@ -86,6 +98,7 @@ class FechaDestacadaForm(forms.ModelForm):
         model = FechaDestacada
         fields = [
             "nombre",
+            "nombre_en",
             "regla",
             "mes",
             "dia",

@@ -123,6 +123,14 @@
         {% if cliente.instagram %}<dt>Instagram</dt><dd>@{{ cliente.instagram }}</dd>{% endif %}
         {% if cliente.fecha_nacimiento %}<dt>{% translate "Cumpleaños" %}</dt><dd>{{ cliente.fecha_nacimiento|date:_("j \d\e F") }}</dd>{% endif %}
         <dt>{% translate "Prefiere" %}</dt><dd>{{ cliente.get_canal_preferido_display }}</dd>
+        <dt>{% translate "Idioma" %}</dt>
+        <dd class="fila">
+          <span lang="{{ cliente.idioma }}">{{ cliente.get_idioma_display }}</span>
+          <form method="post" action="{% url 'clientes:idioma' cliente.pk %}">{% csrf_token %}
+            <input type="hidden" name="idioma" value="{{ otro_idioma }}">
+            <button type="submit" class="btn btn-peq btn-fantasma" data-ayuda="{% translate "Cambia el idioma en el que se le preparan los mensajes y ve sus enlaces. Sus mensajes pendientes se rehacen en el nuevo idioma." %}">{% if otro_idioma == "es" %}{% translate "Pasar a español" %}{% else %}{% translate "Pasar a inglés" %}{% endif %}</button>
+          </form>
+        </dd>
       </dl>
       {% if faltan %}
         <div class="aviso espacio-arriba">{% icono "usuario" %}
@@ -136,6 +144,19 @@
           </div>
         </div>
       {% endif %}
+    </section>
+
+    <section class="bloque" aria-labelledby="t-sus-enlaces">
+      <div class="bloque-titulo"><h2 id="t-sus-enlaces">{% translate "Sus enlaces" %}</h2><span class="etiqueta etiqueta-mini mono" lang="{{ cliente.idioma }}">{{ cliente.idioma|upper }}</span></div>
+      <p class="texto-peq texto-suave">{% translate "Direcciones fijas, ya en su idioma. Cópialas para mandárselas." %}</p>
+      <ul class="lista lista-enlaces-cliente">
+        {% for e in sus_enlaces %}
+          <li class="fila-lista">
+            <span class="fila-cuerpo"><span class="fila-titulo">{{ e.nombre }}</span><input type="text" class="mono texto-peq" id="enlace-{{ e.clave }}" value="{{ e.url }}" readonly aria-label="{{ e.nombre }}"></span>
+            <button type="button" class="btn btn-peq" data-copiar="#enlace-{{ e.clave }}" data-copiado="{% translate "Enlace copiado." %}" data-ayuda="{% translate "Copia el enlace en su idioma para pegarlo en un mensaje." %}">{% icono "copiar" %}<span class="solo-lectores">{% translate "Copiar" %}</span></button>
+          </li>
+        {% endfor %}
+      </ul>
     </section>
 
     <section class="bloque" aria-labelledby="t-marketing">

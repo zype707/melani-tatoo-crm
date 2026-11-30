@@ -1,14 +1,21 @@
 from django.conf import settings
 from django.utils.functional import SimpleLazyObject
 
+from .idioma import actual
 from .models import AjustesEstudio
 from .navegacion import contadores
+
+PREFIJOS_PUBLICOS = ("/es/", "/en/", "/reserva/", "/catalogo/", "/c/", "/d/", "/r/", "/f/")
 
 
 def estudio(request):
     datos = {
         "ajustes": SimpleLazyObject(AjustesEstudio.obtener),
         "SITE_URL": settings.SITE_URL,
+        # «es» o «en»: idioma en que se está pintando la página (para enlazar las páginas públicas fijas)
+        "idioma_pagina": actual(),
+        # Páginas para clientas: los errores (404, 429…) se pintan con la estética de la landing, no del CRM
+        "pagina_publica": request.path.startswith(PREFIJOS_PUBLICOS),
     }
     user = getattr(request, "user", None)
     if user is not None and user.is_authenticated:

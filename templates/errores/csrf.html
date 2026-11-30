@@ -1,10 +1,7 @@
-{% extends "base_publica.html" %}
+{% extends pagina_publica|yesno:"base_publica.html,base_sencilla.html" %}
 {% block titulo %}{% translate "La página caducó" %}{% endblock %}
+{% block idiomas %}{% endblock %}
 {% block contenido %}
-<div class="error-pagina pila">
-  <p class="error-codigo">403</p>
-  <h1>{% translate "La página caducó" %}</h1>
-  <p class="texto-suave">{% translate "Por seguridad, el formulario ya no es válido. Recarga la página e inténtalo de nuevo." %}</p>
-  <p><a class="btn btn-primario" href="/">{% translate "Volver al inicio" %}</a></p>
-</div>
+{% translate "La página caducó" as titulo %}{% translate "Por seguridad, el formulario ya no es válido. Recarga la página e inténtalo de nuevo." as texto %}{% translate "Volver al inicio" as volver %}
+{% include "errores/_contenido.html" with codigo="403" %}
 {% endblock %}

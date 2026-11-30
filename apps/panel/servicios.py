@@ -63,15 +63,17 @@ def proxima_fecha_destacada():
 
 
 def visitas_enlaces(dias: int = 30) -> list[dict]:
-    """Entradas y personas únicas de cada enlace público (solo los que existen o han tenido visitas)."""
-    from apps.nucleo import tokens, visitas
+    """Entradas y personas únicas de cada página pública (las que están activas o han tenido visitas)."""
+    from apps.nucleo import enlaces, visitas
+    from apps.nucleo.models import AjustesEstudio
 
+    ajustes = AjustesEstudio.obtener()
     filas = []
     for proposito in visitas.PROPOSITOS:
-        enlace = tokens.enlace_estudio_vigente(proposito)
+        activo = enlaces.activo(proposito, ajustes)
         datos = visitas.totales(proposito, dias)
-        if enlace or datos["entradas"]:
-            filas.append({"proposito": proposito, "activo": enlace is not None, **datos})
+        if activo or datos["entradas"]:
+            filas.append({"proposito": proposito, "activo": activo, **datos})
     return filas
 
 

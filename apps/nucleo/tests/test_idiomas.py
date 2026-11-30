@@ -1,4 +1,4 @@
-"""Interfaz bilingüe (es/en) y contenido para clientes en el idioma del estudio."""
+"""Interfaz bilingüe (es/en) y contenido para cada clienta en su idioma."""
 
 import pytest
 from django.urls import reverse
@@ -61,6 +61,13 @@ class TestContenidoParaClientes:
         assert ejemplo["aniversario"] == "1 año"
         assert ejemplo["fecha_cita"] == "jueves 27 de noviembre"
 
+    def test_ejemplo_en_el_idioma_pedido(self, settings):
+        from apps.mensajeria import variables
+
+        settings.LANGUAGE_CODE = "es"
+        assert variables.contexto_ejemplo("en")["aniversario"] == "1 year"
+        assert variables.contexto_ejemplo("en")["enlace_reserva"] == "https://estudio.test/en/reserva/"
+
     def test_estudio_en_ingles(self, settings):
         from apps.mensajeria import variables
 
@@ -93,5 +100,23 @@ class TestPredeterminados:
 
         settings.LANGUAGE_CODE = "en"
         call_command("inicializar_estudio", verbosity=0)
-        assert Plantilla.objects.filter(nombre__icontains="reminder").exists()
-        assert "INFORMED CONSENT" in AjustesEstudio.obtener().texto_consentimiento
+        assert Plantilla.objects.filter(nombre__icontains="reminder").exists()  # nombres internos en inglés
+        a = AjustesEstudio.obtener()
+        # Los textos para clientas, en los dos idiomas: cada una ve el suyo.
+        assert "INFORMED CONSENT" in a.texto_consentimiento_en
+        assert "CONSENTIMIENTO INFORMADO" in a.texto_consentimiento
+        assert "INFORMED CONSENT" in a.texto("texto_consentimiento", "en")
+        assert not Plantilla.objects.filter(cuerpo="").exists() and not Plantilla.objects.filter(cuerpo_en="").exists()
+
+    def test_inicializar_crea_los_dos_idiomas(self, settings):
+        from django.core.management import call_command
+
+        from apps.agenda.models import TipoCita
+        from apps.mensajeria.models import FechaDestacada, Plantilla
+
+        settings.LANGUAGE_CODE = "es"
+        call_command("inicializar_estudio", verbosity=0)
+        recordatorio = Plantilla.objects.get(nombre="Recordatorio de cita")
+        assert recordatorio.texto("es").startswith("¡Hola") and recordatorio.texto("en").startswith("Hi")
+        assert TipoCita.objects.get(nombre="Retoque").nombre_para("en") == "Touch-up"
+        assert FechaDestacada.objects.get(nombre="San Valentín").nombre_en == "Valentine's Day"

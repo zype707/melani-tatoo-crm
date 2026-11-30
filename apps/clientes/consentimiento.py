@@ -63,8 +63,8 @@ def decodificar_firma(data_url: str) -> ContentFile:
 
 
 def _pdf(c: ConsentimientoInformado, firma_bytes: bytes, ajustes: AjustesEstudio) -> bytes:
-    # El PDF va en el idioma del contenido, el mismo del texto legal que se firma.
-    with translation.override(settings.LANGUAGE_CODE):
+    # El PDF va en el idioma en que se firmó (el de la clienta), el mismo del texto legal que se acepta.
+    with translation.override(c.respuestas.get("idioma") or settings.LANGUAGE_CODE):
         return _generar_pdf(c, firma_bytes, ajustes)
 
 
@@ -161,6 +161,13 @@ def _generar_pdf(c: ConsentimientoInformado, firma_bytes: bytes, ajustes: Ajuste
     return buf.getvalue()
 
 
+def ajustes_idioma_usado(ajustes: AjustesEstudio, idioma: str) -> str:
+    """Idioma del texto legal que de verdad se muestra (si falta la versión pedida, la otra)."""
+    from apps.nucleo.idioma import idioma_usado
+
+    return idioma_usado(ajustes, "texto_consentimiento", idioma)
+
+
 @transaction.atomic
 def registrar(
     cliente,
@@ -174,8 +181,13 @@ def registrar(
     acepta_marketing: bool,
     ip: str | None,
     usuario=None,
+    idioma: str | None = None,
 ) -> ConsentimientoInformado:
+    from apps.nucleo.idioma import de_cliente, normalizar
+
     ajustes = AjustesEstudio.obtener()
+    idioma = normalizar(idioma) or de_cliente(cliente)
+    idioma_texto = ajustes_idioma_usado(ajustes, idioma)
     firma = decodificar_firma(firma_data_url)
     firma_bytes = firma.read()
     firma.seek(0)
@@ -200,7 +212,7 @@ def registrar(
         cliente=cliente,
         cita=cita,
         version_texto=ajustes.version_consentimiento,
-        texto=ajustes.texto_consentimiento,
+        texto=ajustes.texto("texto_consentimiento", idioma_texto),
         nombre_firmante=nombre[:200],
         ip=ip,
         firma=firma,
@@ -211,6 +223,7 @@ def registrar(
             "salud": salud,
             "autoriza_fotos": autoriza_fotos,
             "acepta_marketing": acepta_marketing,
+            "idioma": idioma_texto,
         },
         conservar_hasta=hoy.replace(year=hoy.year + ajustes.retencion_consentimientos_anios),
     )

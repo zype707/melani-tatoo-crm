@@ -29,6 +29,7 @@ def ruta(url: str) -> str:
 
 
 def solo_telefono(tel="+14075550123", **extra):
+    extra.setdefault("idioma", "es")  # los textos de estos tests están en español
     return Cliente.objects.create(telefono=tel, **extra)
 
 
@@ -224,3 +225,26 @@ class TestPanelYLista:
         assert "Fichas incompletas" in cliente_verificado.get(reverse("panel:inicio")).content.decode()
         html = cliente_verificado.get(reverse("clientes:lista") + "?filtro=incompletos").content.decode()
         assert "Sin nombre" in html and "Completa" not in html
+
+
+class TestIdiomaDeLaClienta:
+    def test_la_pagina_sale_en_su_idioma(self, client, estudio):
+        c = solo_telefono(idioma="en")
+        url = ruta(datos.enlace_datos(c))
+        r = client.get(url, HTTP_ACCEPT_LANGUAGE="es")
+        assert r["Content-Language"] == "en" and '<html lang="en">' in r.content.decode()
+        r = client.get(url + "?lang=es")
+        assert r["Content-Language"] == "es" and 'href="' in r.content.decode()
+
+    def test_puede_elegir_su_idioma_y_se_guarda(self, client, estudio):
+        c = solo_telefono(idioma="en")
+        url = ruta(datos.enlace_datos(c))
+        client.post(url, {"nombre": "Bea", "canal_preferido": "whatsapp", "idioma": "es"})
+        c.refresh_from_db()
+        assert c.idioma == "es"
+
+    def test_mensaje_para_pedir_datos_en_su_idioma(self, cliente_verificado, estudio):
+        c = solo_telefono(idioma="en")
+        cliente_verificado.post(reverse("clientes:pedir_datos", args=[c.pk]))
+        m = MensajePreparado.objects.get(cliente=c)
+        assert m.idioma == "en" and m.texto.startswith("Hi!")

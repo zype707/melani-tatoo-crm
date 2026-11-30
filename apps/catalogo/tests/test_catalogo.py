@@ -10,7 +10,6 @@ from PIL import Image
 from apps.agenda.forms import FIRMA_TIEMPO
 from apps.agenda.models import SolicitudReserva
 from apps.catalogo.models import DisenoFlash
-from apps.nucleo import tokens
 from apps.nucleo.models import AjustesEstudio
 
 pytestmark = pytest.mark.django_db
@@ -41,12 +40,11 @@ def diseno(cliente_verificado):
 
 @pytest.fixture
 def catalogo_publico(db):
+    """Catálogo publicado (y agenda abierta): devuelve la dirección fija en español."""
     a = AjustesEstudio.obtener()
     a.flash_publico = True
     a.save()
-    _, token = tokens.crear_enlace("catalogo", dias=365)
-    tokens.crear_enlace("reserva", dias=365)
-    return token
+    return reverse("flash_publico", kwargs={"idioma": "es"})
 
 
 class TestCatalogo:
@@ -64,29 +62,58 @@ class TestCatalogo:
         assert diseno.estado == "vendido"
 
     def test_pagina_publica(self, client, diseno, catalogo_publico):
-        r = client.get(reverse("flash_publico", args=[catalogo_publico]))
+        assert catalogo_publico == "/es/catalogo/"
+        r = client.get(catalogo_publico)
         assert r.status_code == 200 and "Luna" in r.content.decode()
-        img = client.get(reverse("flash_publico_imagen", args=[catalogo_publico, diseno.pk]))
+        assert f'href="/es/reserva/?flash={diseno.pk}"' in r.content.decode()
+        img = client.get(reverse("flash_publico_imagen", kwargs={"pk": diseno.pk}))
         assert img.status_code == 200
 
     def test_vendido_y_privado_no_se_ven(self, client, diseno, catalogo_publico):
         diseno.estado = "vendido"
         diseno.save()
-        assert "Luna" not in client.get(reverse("flash_publico", args=[catalogo_publico])).content.decode()
-        assert client.get(reverse("flash_publico_imagen", args=[catalogo_publico, diseno.pk])).status_code == 404
+        assert "Luna" not in client.get(catalogo_publico).content.decode()
+        assert client.get(reverse("flash_publico_imagen", kwargs={"pk": diseno.pk})).status_code == 404
 
     def test_catalogo_oculto(self, client, diseno, catalogo_publico):
         a = AjustesEstudio.obtener()
         a.flash_publico = False
+        a.reservas_activas = False
         a.save()
-        assert client.get(reverse("flash_publico", args=[catalogo_publico])).status_code == 404
+        r = client.get(catalogo_publico)
+        assert r.status_code == 404 and "Luna" not in r.content.decode()
+        assert "El flash vuelve" in r.content.decode()
+        assert client.get(reverse("flash_publico_imagen", kwargs={"pk": diseno.pk})).status_code == 404
 
-    def test_imagen_con_token_falso(self, client, diseno):
-        assert client.get(reverse("flash_publico_imagen", args=["z" * 43, diseno.pk])).status_code == 404
+    def test_imagen_de_diseno_privado(self, client, diseno, catalogo_publico):
+        diseno.publico = False
+        diseno.save()
+        assert client.get(reverse("flash_publico_imagen", kwargs={"pk": diseno.pk})).status_code == 404
+
+    def test_en_ingles_con_textos_en_ingles(self, client, diseno, catalogo_publico):
+        diseno.titulo_en = "Moon"
+        diseno.descripcion = "Luna creciente"
+        diseno.save()
+        html = client.get(reverse("flash_publico", kwargs={"idioma": "en"})).content.decode()
+        assert "Moon" in html and "Luna creciente" in html  # sin descripción en inglés: la española
+        assert f'href="/en/reserva/?flash={diseno.pk}"' in html
+        assert "Luna" in client.get(catalogo_publico).content.decode()
+
+    def test_enlaces_antiguos_redirigen(self, client, diseno, catalogo_publico):
+        r = client.get("/f/" + "z" * 43 + "/", HTTP_ACCEPT_LANGUAGE="es")
+        assert r.status_code == 302 and r["Location"] == "/es/catalogo/"
+        r = client.get(f"/f/{'z' * 43}/img/{diseno.pk}/grande/")
+        assert r["Location"] == reverse("flash_publico_grande", kwargs={"pk": diseno.pk})
+        assert client.get("/catalogo/", HTTP_ACCEPT_LANGUAGE="en-US")["Location"] == "/en/catalogo/"
+
+    def test_publicar_no_cambia_la_direccion(self, cliente_verificado, diseno, client):
+        cliente_verificado.post(reverse("catalogo:enlace"), {"accion": "publicar"})
+        html = cliente_verificado.get(reverse("catalogo:lista")).content.decode()
+        assert "https://estudio.test/es/catalogo/" in html and "https://estudio.test/en/catalogo/" in html
+        assert client.get("/es/catalogo/").status_code == 200
 
     def test_lo_quiero_crea_solicitud_con_diseno(self, client, diseno, catalogo_publico):
-        reserva = tokens.enlace_estudio_vigente("reserva").token_visible
-        url = reverse("reserva_publica", args=[reserva]) + f"?flash={diseno.pk}"
+        url = reverse("reserva_publica", kwargs={"idioma": "es"}) + f"?flash={diseno.pk}"
         r = client.get(url)
         assert "Flash elegido" in r.content.decode()
         t = signing.TimestampSigner(salt=FIRMA_TIEMPO).sign(str(timezone.now().timestamp() - 30))

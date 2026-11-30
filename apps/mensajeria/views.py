@@ -153,10 +153,10 @@ def descartar(request, pk):
     return _quitar(_("Mensaje descartado."))
 
 
-def _texto_hueco(nombre: str) -> str:
-    with idioma.contenido():
+def _texto_hueco(cliente) -> str:
+    with idioma.para(cliente):
         return variables.limpiar_huecos(
-            _("¡Hola %(nombre)s! Se ha liberado un hueco. ¿Te interesa?") % {"nombre": nombre}
+            _("¡Hola %(nombre)s! Se ha liberado un hueco. ¿Te interesa?") % {"nombre": cliente.nombre}
         )
 
 
@@ -172,12 +172,15 @@ def nuevo(request):
     form = MensajeLibreForm(request.POST or None, initial=inicial)
     if request.method == "POST" and form.is_valid():
         c = form.cleaned_data["cliente"]
+        plantilla = form.cleaned_data.get("plantilla")
         m, _x = servicios.preparar(
             c,
             tipo=Categoria.GENERAL,
             clave=f"manual:{uuid.uuid4().hex}",
             texto=form.cleaned_data["texto"],
-            plantilla=form.cleaned_data.get("plantilla"),
+            plantilla=plantilla,
+            # Si partió de una plantilla, está en el idioma que se le cargó (el suyo, si existía esa versión).
+            idioma=plantilla.idioma_usado(idioma.de_cliente(c)) if plantilla else "",
             promocional=False,
             motivo=_("Mensaje escrito a mano"),
         )
@@ -197,8 +200,15 @@ def texto_plantilla(request):
     cliente = Cliente.objects.filter(pk=request.GET.get("cliente") or 0).first()
     if not plantilla:
         return HttpResponse("")
-    contexto = variables.contexto(cliente) if cliente else variables.contexto_ejemplo()
-    return HttpResponse(variables.renderizar(plantilla.cuerpo, contexto), content_type="text/plain; charset=utf-8")
+    if cliente:
+        codigo = plantilla.idioma_usado(idioma.de_cliente(cliente))
+        contexto = variables.contexto(cliente, codigo=codigo)
+    else:
+        codigo = plantilla.idioma_usado()
+        contexto = variables.contexto_ejemplo(codigo)
+    return HttpResponse(
+        variables.renderizar(plantilla.texto(codigo), contexto), content_type="text/plain; charset=utf-8"
+    )
 
 
 def enviar(request, pk):
@@ -216,7 +226,8 @@ def ofrecer_hueco(request, cita_pk, entrada_pk):
         tipo=Categoria.LISTA_ESPERA,
         clave=f"hueco:{cita.pk}:{entrada.pk}",
         plantilla=plantilla,
-        texto=None if plantilla else _texto_hueco(entrada.cliente.nombre),
+        texto=None if plantilla else _texto_hueco(entrada.cliente),
+        idioma=idioma.de_cliente(entrada.cliente),
         cita=cita,
         caduca_el=timezone.localtime(cita.inicio).date(),
         motivo=_("Hueco liberado por una cancelación"),
@@ -275,9 +286,17 @@ def historial(request):
 
 def plantillas(request):
     grupos = {}
+    sin_ingles = sin_espanol = 0
     for p in Plantilla.objects.all():
         grupos.setdefault(p.get_categoria_display(), []).append(p)
-    return render(request, "mensajeria/plantillas.html", {"grupos": grupos})
+        if p.activa:
+            sin_ingles += "en" in p.idiomas_que_faltan
+            sin_espanol += "es" in p.idiomas_que_faltan
+    return render(
+        request,
+        "mensajeria/plantillas.html",
+        {"grupos": grupos, "sin_ingles": sin_ingles, "sin_espanol": sin_espanol},
+    )
 
 
 def plantilla_formulario(request, pk=None):
@@ -298,7 +317,6 @@ def plantilla_formulario(request, pk=None):
             form.save()
             messages.success(request, _("Plantilla guardada."))
             return redirect("mensajeria:plantillas")
-    cuerpo = form["cuerpo"].value() or ""
     return render(
         request,
         "mensajeria/plantilla_formulario.html",
@@ -306,23 +324,30 @@ def plantilla_formulario(request, pk=None):
             "form": form,
             "plantilla": plantilla,
             "variables": variables.VARIABLES,
-            "vista_previa": variables.renderizar(cuerpo, variables.contexto_ejemplo()),
+            "previas": [_previa(codigo, form[campo].value() or "") for codigo, campo in _CAMPOS_TEXTO],
         },
     )
+
+
+# Un cuadro de texto por idioma: a cada clienta le llega el suyo.
+_CAMPOS_TEXTO = [("es", "cuerpo"), ("en", "cuerpo_en")]
+
+
+def _previa(codigo: str, cuerpo: str) -> dict:
+    return {
+        "idioma": codigo,
+        "nombre_idioma": idioma.NOMBRES[codigo],
+        "vista_previa": variables.renderizar(cuerpo, variables.contexto_ejemplo(codigo)),
+        "desconocidas": variables.desconocidas(cuerpo),
+        "caracteres": len(cuerpo),
+    }
 
 
 @require_POST
 def vista_previa(request):
-    cuerpo = request.POST.get("cuerpo", "")
-    return render(
-        request,
-        "mensajeria/_vista_previa.html",
-        {
-            "vista_previa": variables.renderizar(cuerpo, variables.contexto_ejemplo()),
-            "desconocidas": variables.desconocidas(cuerpo),
-            "caracteres": len(cuerpo),
-        },
-    )
+    codigo = idioma.normalizar(request.GET.get("idioma")) or "es"
+    cuerpo = request.POST.get(dict(_CAMPOS_TEXTO)[codigo], "")
+    return render(request, "mensajeria/_vista_previa.html", {"p": _previa(codigo, cuerpo)})
 
 
 # --- Cuidados ---------------------------------------------------------------------------------------

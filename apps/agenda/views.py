@@ -6,7 +6,7 @@ from django.contrib import messages
 from django.db import IntegrityError, transaction
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
-from django.utils import timezone
+from django.utils import timezone, translation
 from django.utils.dateparse import parse_date, parse_datetime
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy
@@ -15,7 +15,7 @@ from django.views.decorators.http import require_POST
 from apps.clientes.models import Cliente, NotaCliente
 from apps.finanzas.models import Pago
 from apps.nucleo import tokens
-from apps.nucleo.decoradores import vista_publica
+from apps.nucleo.decoradores import idioma_de_cliente, vista_publica
 from apps.nucleo.limites import limitar
 from apps.nucleo.models import AjustesEstudio
 from apps.nucleo.red import es_htmx
@@ -493,11 +493,20 @@ def bloqueo_borrar(request, pk):
 @vista_publica
 @limitar("cita_publica", limite=20, ventana_segundos=3600)
 def publica(request, token):
+    """La clienta confirma, cancela o pide cambiar su cita. Se ve en su idioma (o el que elija con ES/EN)."""
     enlace = tokens.resolver(tokens.EnlacePublico.Proposito.CITA, token, contar_uso=request.method == "GET")
     cita = Cita.objects.select_related("cliente", "tipo").filter(pk=enlace.objeto_id).first() if enlace else None
     if cita is None:
         return render(request, "publico/enlace_invalido.html", status=404)
+    codigo = idioma_de_cliente(request, cita.cliente)
+    with translation.override(codigo):
+        request.LANGUAGE_CODE = codigo
+        respuesta = _pagina_cita(request, cita, codigo)
+    respuesta.headers["Content-Language"] = codigo
+    return respuesta
 
+
+def _pagina_cita(request, cita, codigo: str):
     reprogramar_form = ReprogramarClienteForm(request.POST if request.POST.get("accion") == "reprogramar" else None)
     cancelar_form = CancelarClienteForm(request.POST if request.POST.get("accion") == "cancelar" else None)
     hecho = ""
@@ -519,15 +528,18 @@ def publica(request, token):
             hecho = "reprogramar"
         if hecho:
             _avisar_cita(cita, hecho)
-            return redirect(f"{request.path}?hecho={hecho}")
+            extra = f"&lang={codigo}" if request.GET.get("lang") else ""
+            return redirect(f"{request.path}?hecho={hecho}{extra}")
     return render(
         request,
         "publico/cita.html",
         {
             "cita": cita,
+            "tipo": cita.tipo.nombre_para(codigo),
             "reprogramar_form": reprogramar_form,
             "cancelar_form": cancelar_form,
             "hecho": request.GET.get("hecho", ""),
+            "pagina": "cita",
         },
     )
 

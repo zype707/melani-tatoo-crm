@@ -8,6 +8,7 @@
   {% csrf_token %}
   <div class="formulario-2">
     {{ form.nombre.as_field_group }}
+    {{ form.nombre_en.as_field_group }}
     {{ form.categoria.as_field_group }}
     {{ form.duracion_minutos.as_field_group }}
     {{ form.deposito_sugerido.as_field_group }}

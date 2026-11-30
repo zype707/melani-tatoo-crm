@@ -13,7 +13,7 @@ from django.http import FileResponse, Http404, HttpResponse, JsonResponse
 from django.shortcuts import redirect, render
 from django.template.loader import render_to_string
 from django.templatetags.static import static
-from django.utils import timezone
+from django.utils import timezone, translation
 from django.utils.translation import get_language
 from django.utils.translation import gettext as _
 from django.views.decorators.cache import cache_control
@@ -26,6 +26,7 @@ from .archivos import borrar_archivo
 from .auditoria import Accion, registrar
 from .decoradores import solo_propietaria, vista_publica
 from .forms import SECCIONES, ConfirmarPasswordForm, LogoForm, formulario_ajustes
+from .idioma import normalizar
 from .limites import superado
 from .models import AjustesEstudio, RegistroAuditoria
 
@@ -312,5 +313,11 @@ _catalogo = JavaScriptCatalog.as_view(packages=["apps.nucleo"])
 @cache_control(public=True, max_age=86400)
 @vary_on_headers("Cookie", "Accept-Language")
 def catalogo_js(request):
-    """Traducciones para los textos de static/js (gettext en el navegador)."""
+    """Traducciones para los textos de static/js (gettext en el navegador).
+
+    ``?l=en`` fuerza el idioma: lo usan las páginas para clientas, que no siguen la cookie de la interfaz."""
+    codigo = normalizar(request.GET.get("l"))
+    if codigo:
+        with translation.override(codigo):
+            return _catalogo(request)
     return _catalogo(request)

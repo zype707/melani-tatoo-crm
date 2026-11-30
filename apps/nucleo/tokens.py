@@ -1,4 +1,7 @@
-"""Tokens de páginas públicas: 256 bits aleatorios, con caducidad y revocables."""
+"""Tokens de las páginas personales (cita, datos): 256 bits aleatorios, con caducidad y revocables.
+
+La página de reservas y el catálogo ya no usan token: tienen dirección fija (apps/nucleo/enlaces.py).
+"""
 
 import hashlib
 import re
@@ -26,11 +29,9 @@ def crear_enlace(
     dias: int = 30,
 ) -> tuple[EnlacePublico, str]:
     token = secrets.token_urlsafe(32)  # 43 caracteres, 256 bits
-    publico = proposito in (EnlacePublico.Proposito.RESERVA, EnlacePublico.Proposito.CATALOGO)
     enlace = EnlacePublico.objects.create(
         proposito=proposito,
-        token_hash=hash_token(token),
-        token_visible=token if publico else "",
+        token_hash=hash_token(token),  # solo se guarda su SHA-256
         objeto_id=objeto_id,
         caduca_en=caduca_en or timezone.now() + timedelta(days=dias),
     )
@@ -54,15 +55,6 @@ def revocar(proposito: str, objeto_id: int | None = None) -> int:
     if objeto_id is not None:
         filtros["objeto_id"] = objeto_id
     return EnlacePublico.objects.filter(**filtros).update(revocado_en=timezone.now())
-
-
-def enlace_estudio_vigente(proposito: str) -> EnlacePublico | None:
-    return (
-        EnlacePublico.objects.filter(proposito=proposito, revocado_en__isnull=True, caduca_en__gt=timezone.now())
-        .exclude(token_visible="")
-        .order_by("-creado_en")
-        .first()
-    )
 
 
 def url_absoluta(ruta: str) -> str:

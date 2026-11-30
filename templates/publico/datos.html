@@ -1,23 +1,22 @@
 {% extends "base_publica.html" %}
 {% block titulo %}{% translate "Completa tus datos" %}{% endblock %}
 {% block contenido %}
-<div class="pila-g">
-  <header class="reserva-cabecera">
-    <span class="texto-suave">{{ ajustes.nombre_artista|default:ajustes.nombre }}{% if ajustes.eslogan %} · {{ ajustes.eslogan }}{% endif %}</span>
-    <h1>{% if cliente.nombre %}{% blocktranslate with nombre=cliente.nombre %}Hola, {{ nombre }}{% endblocktranslate %}{% else %}{% translate "Completa tus datos" %}{% endif %}</h1>
-    <p>{% translate "Estoy poniendo al día mi lista de clientes. Rellena lo que quieras: solo te pido lo que me falta y no se comparte con nadie." %}</p>
-  </header>
+<div class="tl-rejilla">
+  <section class="tl-tarjeta tl-oscura tl-intro tl-aparece" aria-labelledby="t-datos">
+    <p class="tl-etiqueta">{{ ajustes.nombre_artista|default:ajustes.nombre }}</p>
+    <h1 class="tl-titular" id="t-datos">{% if cliente.nombre %}{% blocktranslate with nombre=cliente.nombre %}Hola, <em class='tl-gotica'>{{ nombre }}</em>{% endblocktranslate %}{% else %}{% translate "Completa tus <em class='tl-gotica'>datos</em>" %}{% endif %}</h1>
+    <p class="tl-entradilla">{% translate "Estoy poniendo al día mi lista de clientes. Rellena lo que quieras: solo te pido lo que me falta y no se comparte con nadie." %}</p>
+  </section>
 
-  <form method="post" class="pila-g" novalidate>
+  <form method="post" class="tl-formulario" novalidate>
     {% csrf_token %}
-    {% if form.errors %}
-      <div class="alerta" role="alert">{% icono "alerta" %}<p>{% translate "Revisa los campos marcados." %}</p></div>
-    {% endif %}
+    {% if form.errors %}<div class="tl-aviso" role="alert"><p>{% translate "Revisa los campos marcados." %}</p></div>{% endif %}
 
     {% if form.nombre or form.apellidos or form.telefono or form.email or form.instagram or form.fecha_nacimiento %}
-    <section class="bloque" aria-labelledby="t-tu">
-      <div class="bloque-titulo"><h2 id="t-tu">{% translate "Sobre ti" %}</h2></div>
-      <div class="formulario-2">
+    <section class="tl-tarjeta tl-aparece" aria-labelledby="t-tu">
+      <p class="tl-etiqueta">{% translate "Lo que me falta" %}</p>
+      <h2 class="tl-seccion-titulo" id="t-tu"><span class="tl-seccion-letra" aria-hidden="true">A.</span><span class="tl-titulo">{% translate "Sobre ti" %}</span></h2>
+      <div class="tl-form-rejilla">
         {% if form.nombre %}{{ form.nombre.as_field_group }}{% endif %}
         {% if form.apellidos %}{{ form.apellidos.as_field_group }}{% endif %}
         {% if form.telefono %}{{ form.telefono.as_field_group }}{% endif %}
@@ -29,15 +28,21 @@
     </section>
     {% endif %}
 
-    <section class="bloque" aria-labelledby="t-contacto">
-      <div class="bloque-titulo"><h2 id="t-contacto">{% translate "Cómo te escribo" %}</h2></div>
-      {{ form.canal_preferido.as_field_group }}
-      {% if form.acepta_promociones %}{{ form.acepta_promociones.as_field_group }}{% endif %}
-      {% if form.baja_promociones %}{{ form.baja_promociones.as_field_group }}{% endif %}
+    <section class="tl-tarjeta tl-aparece" aria-labelledby="t-contacto">
+      <p class="tl-etiqueta">{% translate "Contacto" %}</p>
+      <h2 class="tl-seccion-titulo" id="t-contacto"><span class="tl-seccion-letra" aria-hidden="true">{% if form.nombre or form.apellidos or form.telefono or form.email or form.instagram or form.fecha_nacimiento %}B.{% else %}A.{% endif %}</span><span class="tl-titulo">{% translate "Cómo te escribo" %}</span></h2>
+      <div class="tl-form-pila">
+        {{ form.canal_preferido.as_field_group }}
+        {{ form.idioma.as_field_group }}
+        {% if form.acepta_promociones %}{{ form.acepta_promociones.as_field_group }}{% endif %}
+        {% if form.baja_promociones %}{{ form.baja_promociones.as_field_group }}{% endif %}
+      </div>
     </section>
 
-    <button type="submit" class="btn btn-primario btn-bloque">{% icono "check" %} {% translate "Guardar mis datos" %}</button>
-    <p class="ayuda">{% translate "Solo lo verá el estudio. Si algún dato ya guardado no es correcto, escríbenos y lo cambiamos." %}</p>
+    <div class="tl-tarjeta tl-oscura tl-envio tl-aparece">
+      <button type="submit" class="tl-boton tl-boton-grande tl-boton-bloque">{% translate "Guardar mis datos" %} <span class="tl-flecha" aria-hidden="true">↗</span></button>
+      <p class="tl-texto-peq">{% translate "Solo lo verá el estudio. Si algún dato ya guardado no es correcto, escríbenos y lo cambiamos." %}</p>
+    </div>
   </form>
 </div>
 {% endblock %}

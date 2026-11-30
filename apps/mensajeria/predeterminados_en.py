@@ -1,4 +1,5 @@
-"""Starter content in English (used when IDIOMA=en). Same keys as predeterminados.py."""
+"""Starter content in English: the English version of every client-facing text (and the internal names
+when IDIOMA=en). Same keys as predeterminados.py."""
 
 PLANTILLAS = {
     "recordatorio": (

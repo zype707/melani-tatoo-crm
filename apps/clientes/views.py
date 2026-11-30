@@ -9,6 +9,8 @@ from django.utils.translation import gettext_lazy, ngettext
 from django.views.decorators.http import require_POST
 
 from apps.agenda.models import Cita, EstadoCita
+from apps.nucleo import enlaces
+from apps.nucleo import idioma as idiomas
 from apps.nucleo.archivos import borrar_archivo, servir
 from apps.nucleo.auditoria import Accion, registrar
 from apps.nucleo.decoradores import solo_propietaria
@@ -56,10 +58,13 @@ def lista(request):
     filtro = request.GET.get("filtro", "todos")
     etiqueta = request.GET.get("etiqueta", "")
     orden = request.GET.get("orden", "nombre")
+    idioma_filtro = idiomas.normalizar(request.GET.get("idioma"))
     qs = servicios.anotar_listado(Cliente.objects.activos().buscar(q)).prefetch_related("etiquetas")
     qs = _filtrar(qs, filtro)
     if etiqueta.isdigit():
         qs = qs.filter(etiquetas__pk=etiqueta)
+    if idioma_filtro:
+        qs = qs.filter(idioma=idioma_filtro)
     qs = {
         "reciente": qs.order_by("-creado_en"),
         "visita": qs.order_by("-ultima_visita"),
@@ -74,6 +79,8 @@ def lista(request):
         "etiquetas": Etiqueta.objects.annotate(n=Count("clientes")).filter(n__gt=0),
         "etiqueta": etiqueta,
         "orden": orden,
+        "idioma_filtro": idioma_filtro,
+        "idiomas": idiomas.OPCIONES,
         "total": Cliente.objects.activos().count(),
     }
     if es_htmx(request) and request.headers.get("HX-Target") == "resultados":
@@ -140,6 +147,8 @@ def ficha(request, pk):
         "linea": servicios.linea_de_tiempo(cliente),
         "nota_form": NotaForm(initial={"origen": NotaCliente.Origen.MANUAL}),
         "espera": cliente.lista_espera.filter(activa=True).select_related("tipo"),
+        "otro_idioma": "es" if idiomas.de_cliente(cliente) == "en" else "en",
+        "sus_enlaces": _enlaces_para(cliente),
     }
     if cliente.datos_incompletos:
         from .datos import etiquetas
@@ -149,6 +158,40 @@ def ficha(request, pk):
             cliente.telefono or cliente.email or cliente.instagram
         )
     return render(request, "clientes/ficha.html", contexto)
+
+
+def _enlaces_para(cliente) -> list[dict]:
+    """Enlaces públicos fijos en el idioma de la clienta, para copiar y mandárselos."""
+    from apps.nucleo.models import AjustesEstudio
+
+    ajustes = AjustesEstudio.obtener()
+    codigo = idiomas.de_cliente(cliente)
+    filas = [{"clave": "reserva", "nombre": _("Página de reservas"), "url": enlaces.url_reserva(codigo)}]
+    if ajustes.flash_publico:
+        filas.append({"clave": "catalogo", "nombre": _("Catálogo de flash"), "url": enlaces.url_catalogo(codigo)})
+    return filas
+
+
+@require_POST
+def cambiar_idioma(request, pk):
+    """Cambia en un clic el idioma de la clienta y rehace sus mensajes pendientes (los no editados)."""
+    from apps.mensajeria.servicios import reidiomar_pendientes
+
+    cliente = get_object_or_404(Cliente.objects.activos(), pk=pk)
+    nuevo = idiomas.normalizar(request.POST.get("idioma"))
+    if nuevo and nuevo != cliente.idioma:
+        cliente.idioma = nuevo
+        cliente.save(update_fields=["idioma", "actualizado_en"])
+        rehechos = reidiomar_pendientes(cliente)
+        aviso = _("A partir de ahora se le escribe en %(idioma)s.") % {"idioma": idiomas.NOMBRES[nuevo]}
+        if rehechos:
+            aviso += " " + ngettext(
+                "Su mensaje pendiente se ha rehecho en ese idioma.",
+                "Sus %(n)s mensajes pendientes se han rehecho en ese idioma.",
+                rehechos,
+            ) % {"n": rehechos}
+        messages.success(request, aviso)
+    return redirect("clientes:ficha", cliente.pk)
 
 
 def salud(request, pk):
@@ -341,7 +384,11 @@ def citas_de_cliente(cliente):
 
 
 def consentimiento(request, pk):
+    """Modo tablet: la clienta lee, rellena y firma. Sale en su idioma (con ES/EN puede cambiarlo)."""
+    from django.utils import translation
+
     from apps.agenda.models import Cita
+    from apps.nucleo.decoradores import idioma_de_cliente
     from apps.nucleo.models import AjustesEstudio
     from apps.nucleo.red import ip_cliente
 
@@ -361,23 +408,36 @@ def consentimiento(request, pk):
     }
     if salud:
         inicial.update({c: getattr(salud, c) for c in ConsentimientoForm.CAMPOS_SALUD})
-    form = ConsentimientoForm(request.POST or None, initial=inicial, edad_minima=ajustes.edad_minima)
-    if request.method == "POST" and form.is_valid():
-        c = servicio.registrar(
-            cliente,
-            cita=cita,
-            nombre=form.cleaned_data["nombre_firmante"],
-            fecha_nacimiento=form.cleaned_data["fecha_nacimiento"],
-            salud=form.salud(),
-            firma_data_url=form.cleaned_data["firma"],
-            autoriza_fotos=form.cleaned_data["autoriza_fotos"],
-            acepta_marketing=form.cleaned_data["acepta_marketing"],
-            ip=ip_cliente(request),
-            usuario=request.user,
+    codigo = idioma_de_cliente(request, cliente)
+    with translation.override(codigo):
+        request.LANGUAGE_CODE = codigo
+        form = ConsentimientoForm(request.POST or None, initial=inicial, edad_minima=ajustes.edad_minima)
+        if request.method == "POST" and form.is_valid():
+            c = servicio.registrar(
+                cliente,
+                cita=cita,
+                nombre=form.cleaned_data["nombre_firmante"],
+                fecha_nacimiento=form.cleaned_data["fecha_nacimiento"],
+                salud=form.salud(),
+                firma_data_url=form.cleaned_data["firma"],
+                autoriza_fotos=form.cleaned_data["autoriza_fotos"],
+                acepta_marketing=form.cleaned_data["acepta_marketing"],
+                ip=ip_cliente(request),
+                usuario=request.user,
+                idioma=codigo,
+            )
+            registrar(request, Accion.CONSENTIMIENTO, "Consentimiento informado firmado", objeto=c)
+            return render(request, "clientes/consentimiento_listo.html", {"cliente": cliente, "c": c})
+        return render(
+            request,
+            "clientes/consentimiento.html",
+            {
+                "form": form,
+                "cliente": cliente,
+                "cita": cita,
+                "texto_consentimiento": ajustes.texto("texto_consentimiento", codigo),
+            },
         )
-        registrar(request, Accion.CONSENTIMIENTO, "Consentimiento informado firmado", objeto=c)
-        return render(request, "clientes/consentimiento_listo.html", {"cliente": cliente, "c": c})
-    return render(request, "clientes/consentimiento.html", {"form": form, "cliente": cliente, "cita": cita})
 
 
 def consentimiento_pdf(request, pk):

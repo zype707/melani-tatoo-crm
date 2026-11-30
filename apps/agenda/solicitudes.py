@@ -42,6 +42,7 @@ def vincular_cliente(s: SolicitudReserva, usuario=None) -> Cliente:
             instagram=s.instagram,
             fecha_nacimiento=s.fecha_nacimiento,
             origen=Cliente.Origen.WEB,
+            idioma=s.idioma,
         )
     else:
         cambios = []
@@ -49,8 +50,16 @@ def vincular_cliente(s: SolicitudReserva, usuario=None) -> Cliente:
             if not getattr(cliente, campo) and getattr(s, campo):
                 setattr(cliente, campo, getattr(s, campo))
                 cambios.append(campo)
+        if s.idioma and s.idioma != cliente.idioma:
+            # Lo acaba de elegir ella en el formulario: manda sobre lo que hubiera en la ficha.
+            cliente.idioma = s.idioma
+            cambios.append("idioma")
         if cambios:
             cliente.save(update_fields=[*cambios, "actualizado_en"])
+        if "idioma" in cambios:
+            from apps.mensajeria.servicios import reidiomar_pendientes
+
+            reidiomar_pendientes(cliente)
     if s.acepta_marketing and not cliente.marketing_consentimiento:
         cliente.dar_consentimiento(OrigenConsentimiento.FORMULARIO, usuario, _("Casilla del formulario de reserva"))
     s.cliente = cliente

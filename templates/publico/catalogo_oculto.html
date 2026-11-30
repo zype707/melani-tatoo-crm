@@ -1,0 +1,22 @@
+{% extends "base_publica.html" %}
+{% block titulo %}{% translate "Flash" %}{% endblock %}
+{% block contenido %}
+<div class="tl-rejilla">
+  <section class="tl-tarjeta tl-oscura tl-mensaje tl-aparece" aria-labelledby="t-oculto">
+    <div>
+      <p class="tl-etiqueta">{% translate "Flash" %}</p>
+      <h1 class="tl-titular" id="t-oculto">{% translate "El flash vuelve <em class='tl-gotica'>pronto</em>" %}</h1>
+    </div>
+    <div class="tl-mensaje-pie">
+      <div class="tl-pila">
+        <p class="tl-entradilla">{% translate "Estoy preparando diseños nuevos. Mientras, puedes contarme tu idea." %}</p>
+        <div class="tl-botones">
+          {% if reserva %}<a class="tl-boton" href="{% url 'reserva_publica' idioma=idioma_pagina %}">{% translate "Pide tu cita" %} <span class="tl-flecha" aria-hidden="true">↗</span></a>{% endif %}
+          {% if ajustes.instagram %}<a class="tl-boton tl-boton-linea" href="https://instagram.com/{{ ajustes.instagram }}" target="_blank" rel="noopener noreferrer">@{{ ajustes.instagram }} <span class="tl-flecha" aria-hidden="true">↗</span></a>{% endif %}
+        </div>
+      </div>
+      <p class="tl-signo" aria-hidden="true">…</p>
+    </div>
+  </section>
+</div>
+{% endblock %}

@@ -1,27 +1,74 @@
 <!doctype html>
-<html lang="{{ LANGUAGE_CODE }}">
+<html lang="{{ idioma_pagina }}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#01161b">
+  <meta name="theme-color" content="#0c0c0e">
   <meta name="robots" content="noindex, nofollow">
   <meta name="htmx-config" content='{"includeIndicatorStyles":false,"allowEval":false,"allowScriptTags":false,"historyCacheSize":0,"selfRequestsOnly":true}'>
   <title>{% block titulo %}{% endblock %} · {{ ajustes.nombre }}</title>
-  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+  <meta name="description" content="{% translate "Tu idea, mi arte" %} · {{ ajustes.nombre }}">
+  <link rel="preload" href="{% static 'fuentes/inter-tight-latin-400-normal.woff2' %}" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="{% static 'fuentes/unifrakturmaguntia-latin-400-normal.woff2' %}" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="{% static 'css/publico.css' %}">
   <link rel="icon" href="{% static 'img/icono-192.png' %}" type="image/png">
-  <script src="{% url 'catalogo_js' %}" defer></script>
+  <script src="{% url 'catalogo_js' %}?l={{ idioma_pagina }}" defer></script>
   <script src="{% static 'js/app.js' %}" defer></script>
+  <script src="{% static 'js/publico.js' %}" defer></script>
   {% block cabeza %}{% endblock %}
 </head>
-<body class="publico">
+<body class="tl">
+  <div class="tl-tinta-respaldo" aria-hidden="true"></div>
+  <canvas class="tl-tinta" data-tinta aria-hidden="true"></canvas>
+  <div class="tl-goteo" aria-hidden="true"><span class="tl-goteo-linea"></span><span class="tl-goteo-gota"></span></div>
   <a class="saltar" href="#principal">{% translate "Saltar al contenido" %}</a>
-  <header class="publico-cabecera">{% include "componentes/marca.html" %}{% include "componentes/idioma.html" %}</header>
-  <main id="principal" class="publico-cuerpo" tabindex="-1">
-    {% block contenido %}{% endblock %}
-  </main>
-  <footer class="publico-pie">
-    {% block pie %}{{ ajustes.nombre }}{% if ajustes.instagram %} · @{{ ajustes.instagram }}{% endif %}{% endblock %}
-  </footer>
+
+  <div class="tl-pagina">
+    <header class="tl-nav-envoltura">
+      <nav class="tl-nav" aria-label="{% translate "Navegación" %}">
+        {% if ajustes.reservas_activas %}<a class="tl-logo" href="{% url 'reserva_publica' idioma=idioma_pagina %}">{{ ajustes.nombre }}</a>{% elif ajustes.flash_publico %}<a class="tl-logo" href="{% url 'flash_publico' idioma=idioma_pagina %}">{{ ajustes.nombre }}</a>{% else %}<span class="tl-logo">{{ ajustes.nombre }}</span>{% endif %}
+        <ul class="tl-nav-enlaces">
+          {% if ajustes.flash_publico %}<li><a href="{% url 'flash_publico' idioma=idioma_pagina %}"{% if pagina == "catalogo" %} aria-current="page"{% endif %}>Flash</a></li>{% endif %}
+          {% if ajustes.reservas_activas %}<li><a class="tl-nav-cta" href="{% url 'reserva_publica' idioma=idioma_pagina %}"{% if pagina == "reserva" %} aria-current="page"{% endif %}><span class="tl-nav-texto">{% translate "Pide tu cita" %}</span><span class="tl-nav-corto">{% translate "Reserva" %}</span> <span class="tl-flecha" aria-hidden="true">↗</span></a></li>{% endif %}
+        </ul>
+        {% block idiomas %}
+          {% enlaces_idioma as idiomas_pagina %}
+          <div class="tl-idiomas" role="group" aria-label="{% translate "Idioma" %}">
+            {% for i in idiomas_pagina %}<a href="{{ i.url }}" lang="{{ i.codigo }}" hreflang="{{ i.codigo }}" title="{{ i.nombre }}"{% if i.activo %} aria-current="true"{% endif %}>{{ i.codigo|upper }}</a>{% endfor %}
+          </div>
+        {% endblock %}
+      </nav>
+    </header>
+
+    <main id="principal" class="tl-lienzo" tabindex="-1">
+      {% block contenido %}{% endblock %}
+    </main>
+
+    <footer class="tl-pie">
+      <div class="tl-marquesina" aria-hidden="true">
+        <div class="tl-marquesina-pista">
+          {% for vuelta in "12" %}
+            <div class="tl-marquesina-grupo">
+              <span>{% translate "Tu idea" %}</span><span class="tl-punto"></span>
+              <span class="tl-gotica">{% translate "mi arte" %}</span><span class="tl-punto"></span>
+              <span>{% translate "Flash" %}</span><span class="tl-punto"></span>
+              <span class="tl-gotica">{{ ajustes.nombre }}</span><span class="tl-punto"></span>
+              <span>{% translate "Diseños a medida" %}</span><span class="tl-punto"></span>
+              <span class="tl-gotica">{% translate "tinta" %}</span><span class="tl-punto"></span>
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+      <div class="tl-pie-info">
+        <span>© {% now "Y" %} {{ ajustes.nombre }}{% if ajustes.nombre_artista %} · {{ ajustes.nombre_artista }}{% endif %}</span>
+        {% block pie %}
+          <span>{% if ajustes.instagram %}<a href="https://instagram.com/{{ ajustes.instagram }}" rel="noopener noreferrer" target="_blank">@{{ ajustes.instagram }}</a>{% endif %}{% if ajustes.instagram and ajustes.direccion %} · {% endif %}{{ ajustes.direccion }}</span>
+        {% endblock %}
+        <span>{% translate "Tu idea, mi arte" %}</span>
+      </div>
+    </footer>
+  </div>
+
   <div id="avisos" class="avisos" aria-live="polite">
     {% for m in messages %}
       <div class="toast toast-{{ m.tags }}" role="status"><span>{{ m }}</span><button type="button" data-cerrar-aviso aria-label="{% translate "Cerrar aviso" %}">✕</button></div>

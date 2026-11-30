@@ -133,6 +133,24 @@ class TestAnalisis:
         a = analizar("nombre,telefono,columna_rara\nAna,4075550123,\n,,algo\n")
         assert len(a.filas) == 1 and a.vacias == 1
 
+    def test_columna_de_idioma(self):
+        a = analizar(
+            "name,phone,language\n"
+            "Ana,4075550101,Spanish\n"
+            "Bea,4075550102,en\n"
+            "Cata,4075550103,\n"
+            "Dora,4075550104,klingon\n"
+        )
+        assert [f.datos["idioma"] for f in a.filas] == ["es", "en", "en", "en"]
+        assert a.filas[3].avisos and not a.filas[3].errores
+        importacion.importar(a)
+        assert Cliente.objects.get(nombre="Ana").idioma == "es"
+        assert Cliente.objects.get(nombre="Cata").idioma == "en"
+
+    def test_sin_columna_de_idioma_todas_en_ingles(self):
+        importacion.importar(analizar("nombre,telefono\nEva,4075550105\n"))
+        assert Cliente.objects.get().idioma == "en"
+
     def test_reimportar_fichas_sin_contacto_no_duplica(self):
         importacion.importar(analizar("nombre\nDani Ruiz\n"))
         a = analizar("nombre\nDani Ruiz\n")

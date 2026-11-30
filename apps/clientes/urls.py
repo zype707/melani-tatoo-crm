@@ -17,6 +17,7 @@ urlpatterns = [
     path("tatuajes-de-cliente/", views.tatuajes_de_cliente, name="tatuajes_de_cliente"),
     path("<int:pk>/", views.ficha, name="ficha"),
     path("<int:pk>/editar/", views.editar, name="editar"),
+    path("<int:pk>/idioma/", views.cambiar_idioma, name="idioma"),
     path("<int:pk>/salud/", views.salud, name="salud"),
     path("<int:pk>/marketing/", views.marketing, name="marketing"),
     path("<int:pk>/pedir-datos/", views_datos.pedir, name="pedir_datos"),

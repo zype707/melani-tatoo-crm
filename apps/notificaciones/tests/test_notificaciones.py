@@ -16,7 +16,6 @@ from apps.cuentas.models import Usuario
 from apps.notificaciones import servicios
 from apps.notificaciones.models import Notificacion, PreferenciasNotificacion, SuscripcionPush
 from apps.notificaciones.views import endpoint_valido
-from apps.nucleo import tokens
 
 pytestmark = pytest.mark.django_db
 
@@ -140,10 +139,9 @@ class TestNotificar:
 class TestEventos:
     def test_solicitud_de_reserva(self, client, usuaria, enviados):
         suscribir(usuaria)
-        _x, token = tokens.crear_enlace("reserva", dias=30)
         tiempo = signing.TimestampSigner(salt=FIRMA_TIEMPO).sign(str(timezone.now().timestamp() - 30))
         r = client.post(
-            reverse("reserva_publica", args=[token]),
+            reverse("reserva_publica", kwargs={"idioma": "en"}),
             {
                 "nombre": "Sofía",
                 "apellidos": "Luna",

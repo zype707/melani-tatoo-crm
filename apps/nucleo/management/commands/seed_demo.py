@@ -32,7 +32,7 @@ from apps.finanzas.models import Gasto, Pago
 from apps.mensajeria.generadores import ejecutar_diario
 from apps.mensajeria.models import Categoria, MensajePreparado, Plantilla
 from apps.mensajeria.predeterminados import crear_predeterminados
-from apps.nucleo import tokens
+from apps.nucleo import enlaces, tokens
 from apps.nucleo.imagenes import procesar_imagen
 from apps.nucleo.models import AjustesEstudio, VisitaEnlace
 
@@ -163,8 +163,8 @@ class Command(BaseCommand):
             )
         )
         self.stdout.write(f"Bandeja de hoy: {resultado}")
-        enlace = tokens.enlace_estudio_vigente("reserva")
-        self.stdout.write(f"Página de reservas: {settings.SITE_URL}/r/{enlace.token_visible}/")
+        self.stdout.write(f"Página de reservas: {enlaces.url_reserva()} · {enlaces.url_reserva('es')}")
+        self.stdout.write(f"Catálogo: {enlaces.url_catalogo()} · {enlaces.url_catalogo('es')}")
 
     # ------------------------------------------------------------------------------------
 
@@ -216,10 +216,6 @@ class Command(BaseCommand):
                 HorarioLaboral.objects.create(dia_semana=dia, hora_inicio=time(11), hora_fin=time(19))
         for nombre in ("VIP", "Proyecto grande", "Prefiere tardes", "Viene con amigas"):
             Etiqueta.objects.get_or_create(nombre=nombre)
-        if not tokens.enlace_estudio_vigente("reserva"):
-            tokens.crear_enlace("reserva", dias=365)
-        if not tokens.enlace_estudio_vigente("catalogo"):
-            tokens.crear_enlace("catalogo", dias=365)
 
     def _visitas(self):
         """Cuatro meses de visitas a los enlaces de reserva y catálogo (más los viernes y sábados)."""
@@ -261,6 +257,7 @@ class Command(BaseCommand):
                 instagram=f"{nombre.lower()[:4]}{apellidos.lower()[:4]}" if self.r.random() < 0.6 else "",
                 fecha_nacimiento=nacimiento if self.r.random() < 0.85 or i in (3, 6) else None,
                 canal_preferido="sms" if self.r.random() < 0.25 else "whatsapp",
+                idioma="es" if self.r.random() < 0.45 else "en",
                 origen=self.r.choice(["instagram", "instagram", "recomendacion", "web", "estudio"]),
                 creado_en=timezone.now() - timedelta(days=self.r.randint(5, 560)),
                 contacto_bloqueado=(i == 17),

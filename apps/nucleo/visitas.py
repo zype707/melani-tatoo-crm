@@ -217,7 +217,8 @@ def estadisticas(clave_periodo: str = PERIODO_DEFECTO) -> dict:
     """Todo lo que muestra la pantalla «Visitas a tus enlaces»."""
     from apps.agenda.models import SolicitudReserva
 
-    from . import graficos, tokens
+    from . import enlaces as direcciones
+    from . import graficos
 
     clave = _periodo(clave_periodo)
     dias, _nombre = PERIODOS[clave]
@@ -250,7 +251,8 @@ def estadisticas(clave_periodo: str = PERIODO_DEFECTO) -> dict:
         enlaces.append(
             {
                 "proposito": proposito,
-                "enlace": tokens.enlace_estudio_vigente(proposito),
+                "activo": direcciones.activo(proposito),
+                "url": direcciones.url(proposito),
                 **datos,
                 "hoy": totales(proposito, 1),
                 "por_persona": round(datos["entradas"] / datos["personas"], 1) if datos["personas"] else None,

@@ -2,6 +2,7 @@ from django import forms
 from django.conf import settings
 from django.utils.translation import gettext_lazy as _
 
+from apps.nucleo import idioma as idiomas
 from apps.nucleo.formularios import CampoImagenes, EntradaFecha, procesar_lista_imagenes
 
 from .models import Cliente, DatosSalud, Etiqueta, FotoTatuaje, NotaCliente, OrigenConsentimiento, Tatuaje
@@ -34,6 +35,7 @@ class ClienteForm(forms.ModelForm):
             "instagram",
             "fecha_nacimiento",
             "canal_preferido",
+            "idioma",
             "origen",
             "etiquetas",
             "contacto_bloqueado",
@@ -45,6 +47,7 @@ class ClienteForm(forms.ModelForm):
             "email": forms.EmailInput(attrs={"autocomplete": "email"}),
             "instagram": forms.TextInput(attrs={"placeholder": "usuario"}),
             "canal_preferido": forms.RadioSelect,
+            "idioma": forms.RadioSelect,
             "etiquetas": forms.CheckboxSelectMultiple,
             "notas": forms.Textarea(attrs={"rows": 4}),
         }
@@ -53,9 +56,18 @@ class ClienteForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         self.fields["etiquetas"].queryset = Etiqueta.objects.all()
         self.fields["etiquetas"].required = False
+        # Si no llega (formulario antiguo), se conserva el que tenía o, en fichas nuevas, inglés.
+        self.fields["idioma"].required = False
+        self.fields["idioma"].siempre_elegido = True
         if self.instance.pk:
             self.fields["marketing"].initial = self.instance.marketing_consentimiento
             self.fields["marketing_origen"].initial = self.instance.marketing_origen
+
+    def clean_idioma(self):
+        elegido = idiomas.normalizar(self.cleaned_data.get("idioma"))
+        if elegido:
+            return elegido
+        return idiomas.de_cliente(self.instance) if self.instance.pk else idiomas.IDIOMA_CLIENTES
 
     def clean_telefono(self):
         return normalizar_telefono(self.cleaned_data.get("telefono", ""))
@@ -77,7 +89,12 @@ class ClienteForm(forms.ModelForm):
 
     def save(self, usuario=None):
         estaba = bool(self.instance.pk and self.instance.marketing_consentimiento)
+        cambia_idioma = bool(self.instance.pk) and "idioma" in self.changed_data
         cliente = super().save()
+        if cambia_idioma:
+            from apps.mensajeria.servicios import reidiomar_pendientes
+
+            reidiomar_pendientes(cliente)
         for nombre in [n.strip() for n in self.cleaned_data.get("nuevas_etiquetas", "").split(",") if n.strip()]:
             etiqueta = Etiqueta.objects.filter(nombre__iexact=nombre[:40]).first() or Etiqueta.objects.create(
                 nombre=nombre[:40]
@@ -345,6 +362,12 @@ class DatosPublicosForm(forms.Form):
         choices=Cliente.Canal.choices,
         widget=forms.RadioSelect,
     )
+    idioma = forms.ChoiceField(
+        label=_("¿En qué idioma prefieres que te escribamos?"),
+        choices=idiomas.OPCIONES,
+        widget=forms.RadioSelect,
+        required=False,  # sin respuesta, se queda el que tenía
+    )
     acepta_promociones = forms.BooleanField(
         label=_("Quiero recibir felicitaciones, novedades y huecos libres"),
         required=False,
@@ -354,9 +377,12 @@ class DatosPublicosForm(forms.Form):
 
     CAMPOS_FICHA = ("nombre", "apellidos", "telefono", "email", "instagram", "fecha_nacimiento")
 
-    def __init__(self, *args, cliente: Cliente, **kwargs):
+    def __init__(self, *args, cliente: Cliente, idioma: str | None = None, **kwargs):
         super().__init__(*args, **kwargs)
         self.cliente = cliente
+        # Por defecto, el idioma en el que está leyendo la página (el suyo, o el que eligió con ES/EN).
+        self.fields["idioma"].initial = idiomas.normalizar(idioma) or idiomas.de_cliente(cliente)
+        self.fields["idioma"].siempre_elegido = True  # siempre hay uno marcado: sin «(opcional)»
         for campo in self.CAMPOS_FICHA:  # lo que ya está guardado ni se enseña ni se puede cambiar
             if getattr(cliente, campo):
                 del self.fields[campo]

@@ -22,7 +22,7 @@
           {% if e.proposito == "reserva" %}{% icono "bandeja" %} {% translate "Enlace de reservas" %}{% else %}{% icono "flash" %} {% translate "Catálogo de flash" %}{% endif %}
         </h2>
         <span class="fila">
-          {% if e.enlace %}<span class="estado estado-ok">{% translate "Activo" %}</span>{% else %}<span class="estado">{% translate "Sin enlace" %}</span>{% endif %}
+          {% if e.activo %}<span class="estado estado-ok">{% translate "Activo" %}</span>{% elif e.proposito == "reserva" %}<span class="estado">{% translate "Agenda cerrada" %}</span>{% else %}<span class="estado">{% translate "Oculto" %}</span>{% endif %}
           {% if e.proposito == "reserva" %}
             <a href="{% url 'solicitudes:lista' %}">{% translate "Solicitudes" %} {% icono "flecha-der" %}</a>
           {% else %}
@@ -61,7 +61,7 @@
             {% include "componentes/grafico_barras.html" with g=e.grafico id="g-visitas-catalogo" titulo=_("Entradas y personas únicas del catálogo") %}
           {% endif %}
         {% else %}
-          <p class="texto-suave">{% if e.enlace %}{% translate "Aún no hay visitas en este periodo. Comparte el enlace en tu bio o en tus historias." %}{% else %}{% translate "Crea el enlace y compártelo para empezar a ver visitas." %}{% endif %}</p>
+          <p class="texto-suave">{% translate "Aún no hay visitas en este periodo. Comparte el enlace en tu bio o en tus historias." %}</p>
         {% endif %}
       </div>
     </section>

@@ -1,10 +1,22 @@
 {% extends "base_publica.html" %}
 {% block titulo %}{% translate "¡Recibido!" %}{% endblock %}
 {% block contenido %}
-<div class="error-pagina pila">
-  <p class="error-codigo">✓</p>
-  <h1>{% translate "¡Solicitud enviada!" %}</h1>
-  <p>{% blocktranslate with nombre_artista=ajustes.nombre_artista|default:ajustes.nombre %}Gracias por confiar en {{ nombre_artista }}. Reviso cada idea personalmente y te escribiré por WhatsApp o SMS en unos días.{% endblocktranslate %}</p>
-  {% if ajustes.instagram %}<p><a class="btn" href="https://instagram.com/{{ ajustes.instagram }}" target="_blank" rel="noopener noreferrer">{% blocktranslate with instagram=ajustes.instagram %}Mientras, mira mi trabajo en @{{ instagram }}{% endblocktranslate %}</a></p>{% endif %}
+<div class="tl-rejilla">
+  <section class="tl-tarjeta tl-oscura tl-mensaje tl-aparece" aria-labelledby="t-gracias">
+    <div>
+      <p class="tl-etiqueta">{% translate "Solicitud enviada" %}</p>
+      <h1 class="tl-titular" id="t-gracias">{% translate "¡Gracias! Ya tengo tu <em class='tl-gotica'>idea</em>" %}</h1>
+    </div>
+    <div class="tl-mensaje-pie">
+      <div class="tl-pila">
+        <p class="tl-entradilla">{% blocktranslate with nombre_artista=ajustes.nombre_artista|default:ajustes.nombre %}Gracias por confiar en {{ nombre_artista }}. Reviso cada idea personalmente y te escribiré por WhatsApp o SMS en unos días.{% endblocktranslate %}</p>
+        <div class="tl-botones">
+          {% if ajustes.instagram %}<a class="tl-boton" href="https://instagram.com/{{ ajustes.instagram }}" target="_blank" rel="noopener noreferrer">{% blocktranslate with instagram=ajustes.instagram %}Mientras, mira mi trabajo en @{{ instagram }}{% endblocktranslate %} <span class="tl-flecha" aria-hidden="true">↗</span></a>{% endif %}
+          {% if catalogo %}<a class="tl-boton tl-boton-linea" href="{% url 'flash_publico' idioma=idioma_pagina %}">{% translate "Ver flash disponibles" %} <span class="tl-flecha" aria-hidden="true">↗</span></a>{% endif %}
+        </div>
+      </div>
+      <p class="tl-signo" aria-hidden="true">✓</p>
+    </div>
+  </section>
 </div>
 {% endblock %}

@@ -10,6 +10,7 @@ from django.utils.translation import gettext_lazy as _
 from apps.clientes.models import Cliente, Tatuaje
 from apps.clientes.servicios import normalizar_telefono
 from apps.finanzas.models import Metodo, Pago
+from apps.nucleo import idioma as idiomas
 from apps.nucleo.formularios import CampoImagenes, EntradaFecha, EntradaHora, procesar_lista_imagenes
 
 from . import servicios
@@ -163,7 +164,16 @@ class PagoForm(forms.ModelForm):
 class TipoCitaForm(forms.ModelForm):
     class Meta:
         model = TipoCita
-        fields = ["nombre", "categoria", "duracion_minutos", "color", "deposito_sugerido", "activo", "orden"]
+        fields = [
+            "nombre",
+            "nombre_en",
+            "categoria",
+            "duracion_minutos",
+            "color",
+            "deposito_sugerido",
+            "activo",
+            "orden",
+        ]
         widgets = {"color": forms.RadioSelect}
 
 
@@ -339,8 +349,10 @@ class SolicitudForm(forms.ModelForm):
             "presupuesto",
             "primer_tatuaje",
             "acepta_marketing",
+            "idioma",
         ]
         widgets = {
+            "idioma": forms.RadioSelect,
             "fecha_nacimiento": EntradaFecha(),
             "telefono": forms.TextInput(attrs={"type": "tel", "autocomplete": "tel", "inputmode": "tel"}),
             "email": forms.EmailInput(attrs={"autocomplete": "email"}),
@@ -356,14 +368,20 @@ class SolicitudForm(forms.ModelForm):
             "fechas_preferidas": forms.TextInput(
                 attrs={"placeholder": _("Ej.: tardes entre semana, a partir de enero")}
             ),
-            "instagram": forms.TextInput(attrs={"placeholder": "tu_usuario"}),
+            "instagram": forms.TextInput(attrs={"placeholder": _("tu_usuario")}),
         }
 
-    def __init__(self, *args, edad_minima: int = 18, **kwargs):
+    def __init__(self, *args, edad_minima: int = 18, idioma: str | None = None, **kwargs):
         super().__init__(*args, **kwargs)
         self.edad_minima = edad_minima
         self.fields["email"].required = False
         self.fields["descripcion"].label = _("Cuéntame tu idea")
+        # Por defecto, el idioma de la página que está leyendo (se puede cambiar). No es obligatorio: si no
+        # llega (p. ej. un formulario abierto antes de una actualización), se usa el de la página.
+        self.idioma_pagina = idiomas.normalizar(idioma) or idiomas.IDIOMA_CLIENTES
+        self.fields["idioma"].initial = self.idioma_pagina
+        self.fields["idioma"].required = False
+        self.fields["idioma"].siempre_elegido = True  # siempre hay uno marcado: sin «(opcional)»
         if not self.is_bound:
             self.initial["t"] = signing.TimestampSigner(salt=FIRMA_TIEMPO).sign(str(timezone.now().timestamp()))
 
@@ -387,6 +405,9 @@ class SolicitudForm(forms.ModelForm):
 
     def clean_instagram(self):
         return (self.cleaned_data.get("instagram") or "").strip().lstrip("@")
+
+    def clean_idioma(self):
+        return idiomas.normalizar(self.cleaned_data.get("idioma")) or self.idioma_pagina
 
     def clean_fecha_nacimiento(self):
         n = self.cleaned_data["fecha_nacimiento"]

@@ -32,7 +32,7 @@ Esta guía despliega el CRM de ink_mels con `render.yaml` en un plan de pago: da
 - El repositorio en GitHub o GitLab (privado recomendado).
 - Una cuenta de Render con método de pago.
 - El **usuario** y la **contraseña** con los que entrará la propietaria (contraseña de 12 caracteres o más).
-- Decide el idioma del contenido para clientes (`IDIOMA`, `es` o `en`). Las plantillas de partida se crean una sola vez, en el primer despliegue.
+- Decide el idioma por defecto de la interfaz (`IDIOMA`, `es` o `en`). Las plantillas de partida se crean una sola vez, en el primer despliegue, con su texto en español y en inglés: a cada clienta le llega el de su idioma.
 - Opcional: clave de API de OpenAI y un dominio propio.
 
 ## Paso a paso
@@ -44,7 +44,7 @@ Valores que quizá quieras cambiar antes de crear nada (algunos no se pueden cam
 | Campo | Valor por defecto | Notas |
 |---|---|---|
 | `region` | `virginia` | La más cercana a Florida. No se puede cambiar tras crear el recurso. |
-| `IDIOMA` (grupo `ink-mels-comun`) | `es` | `en` para un estudio en inglés. |
+| `IDIOMA` (grupo `ink-mels-comun`) | `es` | `en` si la interfaz debe abrirse en inglés por defecto. No cambia lo que reciben las clientas (cada una tiene su idioma). |
 | `TIME_ZONE` | `America/New_York` | Zona horaria del estudio. |
 | `schedule` de los cron | `0 10 * * *`, `30 8 * * *` y `5 * * * *` | En UTC. El de avisos corre cada hora: la hora del resumen la elige cada usuaria en la app. |
 | `disk.sizeGB` | `5` | Se puede ampliar después, nunca reducir. |
@@ -74,7 +74,7 @@ Pulsa **Apply**.
 Render crea la base de datos, el disco y los servicios. En **Logs** del web service:
 
 1. **Build** (`build.sh`): instala dependencias con Python 3.13 (`.python-version`) y ejecuta `collectstatic`. Las traducciones ya vienen compiladas en `locale/`.
-2. **Pre-deploy:** `migrate`, `createcachetable`, `inicializar_estudio` (plantillas, cuidados, fechas destacadas, tipos de cita y horario en el idioma de `IDIOMA`) y `crear_cuenta --desde-entorno`, que crea la cuenta de la propietaria y muestra «Cuenta de la propietaria creada: …».
+2. **Pre-deploy:** `migrate`, `createcachetable`, `inicializar_estudio` (plantillas, cuidados, fechas destacadas, tipos de cita y horario, con los textos para clientas en español e inglés) y `crear_cuenta --desde-entorno`, que crea la cuenta de la propietaria y muestra «Cuenta de la propietaria creada: …».
 3. **Start:** Gunicorn con 2 workers y 4 hilos.
 
 Comprueba que `https://<tu-servicio>/salud/` responde `ok`. Si la URL final no coincide con la que pusiste, corrige `SITE_URL` en los cuatro servicios.
@@ -115,8 +115,8 @@ Los enlaces ya enviados con la URL `.onrender.com` siguen funcionando.
 
 - **Ajustes → Marca y contacto**: el estudio ya se llama **ink_mels**; añade el logotipo, el teléfono y el Instagram.
 - **Reservas y textos** y **Consentimiento**: revisa los textos de partida (idealmente con asesoría legal).
-- **Solicitudes:** crea el enlace de reservas y ponlo en tu bio de Instagram.
-- Idioma: cada persona cambia la interfaz con **ES / EN**. Las clientas ven por defecto el idioma de su navegador.
+- **Solicitudes:** copia la dirección fija de reservas (`/reserva/`, `/es/reserva/` o `/en/reserva/`) y ponla en tu bio, tu landing o tu funnel. El catálogo, igual, en **Flash** (`/catalogo/`…).
+- Idioma: cada persona cambia la interfaz con **ES / EN**. Cada clienta tiene su idioma en la ficha (inglés por defecto) y sus mensajes y páginas salen en él.
 - **Avisos** (campanita): pulsa «Activar avisos aquí» en tu móvil para recibir las solicitudes y los cambios de cita al momento, y elige la hora del resumen del día. En iPhone, antes añade la app a la pantalla de inicio desde Safari (Compartir › «Añadir a pantalla de inicio») y entra desde ese icono.
 - **Cómo usar** (en el menú) tiene el tutorial completo y la lista de *Primeros pasos*. Si ya tienes clientas en una hoja de cálculo, impórtalas en **Clientes → Importar CSV** antes de empezar (haz antes una copia en *Ajustes → Datos y seguridad*). Si solo tienes nombres y teléfonos, usa «Plantilla vacía (nombre y teléfono)»: las celdas pueden ir vacías y después puedes pedirles sus datos con una campaña.
 
@@ -181,7 +181,7 @@ python scripts/i18n.py aplicar f.tsv    # "msgid<TAB>English" y compila los .mo
 | `DJANGO_SETTINGS_MODULE` | grupo | `estudio.settings.prod` |
 | `SECRET_KEY` | grupo | generada |
 | `TAREAS_SECRETO` | grupo | generada (cron → web) |
-| `IDIOMA` | grupo | `es` o `en`: idioma del contenido para clientes |
+| `IDIOMA` | grupo | `es` o `en`: idioma por defecto de la interfaz |
 | `TIME_ZONE`, `REGION_TELEFONO`, `MONEDA`, `SIMBOLO_MONEDA` | grupo | `America/New_York`, `US`, `USD`, `$` |
 | `IA_MODELO`, `IA_LIMITE_MENSUAL` | grupo | modelo de OpenAI y tope mensual |
 | `PROXIES_DE_CONFIANZA` | grupo | `1` |

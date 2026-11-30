@@ -1,10 +1,7 @@
-{% extends "base_publica.html" %}
+{% extends pagina_publica|yesno:"base_publica.html,base_sencilla.html" %}
 {% block titulo %}{% translate "Demasiado pesado" %}{% endblock %}
+{% block idiomas %}{% endblock %}
 {% block contenido %}
-<div class="error-pagina pila">
-  <p class="error-codigo">413</p>
-  <h1>{% translate "Demasiado pesado" %}</h1>
-  <p class="texto-suave">{% translate "Las imágenes ocupan demasiado. Envía menos o más ligeras (máx. 8 MB cada una)." %}</p>
-  <p><a class="btn btn-primario" href="/">{% translate "Volver" %}</a></p>
-</div>
+{% translate "Demasiado pesado" as titulo %}{% translate "Las imágenes ocupan demasiado. Envía menos o más ligeras (máx. 8 MB cada una)." as texto %}{% translate "Volver" as volver %}
+{% include "errores/_contenido.html" with codigo="413" %}
 {% endblock %}

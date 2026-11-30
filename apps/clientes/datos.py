@@ -3,7 +3,8 @@
 Cada mensaje lleva un enlace personal (`/d/<token>/`, 256 bits, caduca a los DIAS_ENLACE días). La
 página solo pide lo que falta y **nunca sobrescribe** lo que ya está guardado: así un enlace reenviado
 no sirve para cambiar el teléfono o el email de nadie. Lo único que se puede cambiar es la preferencia
-de canal y la suscripción a promociones (alta o baja, queda registrada con su origen).
+de canal, el idioma en el que se le escribe y la suscripción a promociones (alta o baja, queda registrada
+con su origen).
 """
 
 from django.db import transaction
@@ -26,6 +27,7 @@ ETIQUETAS = {
     "instagram": _("Instagram"),
     "fecha_nacimiento": _("cumpleaños"),
     "canal_preferido": _("canal preferido"),
+    "idioma": _("idioma"),
     "promociones_alta": _("acepta promociones"),
     "promociones_baja": _("baja de promociones"),
 }
@@ -62,8 +64,16 @@ def completar(cliente: Cliente, datos: dict) -> list[str]:
     if canal in Cliente.Canal.values and canal != cliente.canal_preferido:
         cliente.canal_preferido = canal
         cambios.append("canal_preferido")
+    idioma_nuevo = idioma.normalizar(datos.get("idioma"))
+    if idioma_nuevo and idioma_nuevo != cliente.idioma:
+        cliente.idioma = idioma_nuevo
+        cambios.append("idioma")
     if cambios:
         cliente.save(update_fields=[*cambios, "actualizado_en"])
+    if "idioma" in cambios:
+        from apps.mensajeria.servicios import reidiomar_pendientes
+
+        reidiomar_pendientes(cliente)
 
     with idioma.contenido():  # lo guardado queda en el idioma del estudio, no en el de la clienta
         nota = str(_("Desde su enlace de datos"))

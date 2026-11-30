@@ -94,6 +94,7 @@ ALIAS = {
         "dob",
     ),
     "canal_preferido": ("canal_preferido", "canal", "preferred_channel", "channel"),
+    "idioma": ("idioma", "idioma_preferido", "lengua", "language", "preferred_language", "lang"),
     "origen": ("origen", "como_llego", "source", "fuente", "referral_source"),
     "etiquetas": ("etiquetas", "etiqueta", "tags", "tag", "grupos", "grupo", "labels"),
     "notas": ("notas", "nota", "notes", "note", "comentarios", "observaciones", "comments"),
@@ -135,6 +136,7 @@ CABECERAS_PLANTILLA = {
         "instagram": "instagram",
         "fecha_nacimiento": "fecha_nacimiento",
         "canal_preferido": "canal_preferido",
+        "idioma": "idioma",
         "origen": "origen",
         "etiquetas": "etiquetas",
         "notas": "notas",
@@ -150,6 +152,7 @@ CABECERAS_PLANTILLA = {
         "instagram": "instagram",
         "fecha_nacimiento": "birthday",
         "canal_preferido": "preferred_channel",
+        "idioma": "language",
         "origen": "source",
         "etiquetas": "tags",
         "notas": "notes",
@@ -195,6 +198,11 @@ DESCRIPCION_COLUMNAS = [
     ("fecha_nacimiento", False, gettext_lazy("Para felicitarla. AAAA-MM-DD o el formato que elijas abajo.")),
     ("canal_preferido", False, gettext_lazy("«whatsapp» o «sms». Vacío = WhatsApp.")),
     (
+        "idioma",
+        False,
+        gettext_lazy("En qué idioma le escribes: «es» (español) o «en» (inglés). Vacío = inglés."),
+    ),
+    (
         "origen",
         False,
         gettext_lazy("Cómo llegó: instagram, recomendacion, web, estudio, evento u otro."),
@@ -219,6 +227,10 @@ NO = {"no", "n", "false", "0", "falso", "no_acepta", "none", "nunca"}
 CANALES = {
     Cliente.Canal.WHATSAPP: {"whatsapp", "wa", "whats", "wapp", "w"},
     Cliente.Canal.SMS: {"sms", "texto", "text", "rcs", "imessage", "mensaje", "sms_rcs", "mensaje_de_texto"},
+}
+IDIOMAS_CSV = {
+    "es": {"es", "esp", "espanol", "spanish", "castellano", "sp", "spa"},
+    "en": {"en", "eng", "ingles", "english", "inglish", "us", "usa"},
 }
 ORIGENES_EXTRA = {
     Cliente.Origen.INSTAGRAM: {"ig", "insta"},
@@ -437,6 +449,18 @@ def _canal(texto: str) -> str | None:
     return None
 
 
+def _idioma(texto: str) -> str | None:
+    from apps.nucleo.idioma import IDIOMA_CLIENTES, normalizar
+
+    t = clave(texto)
+    if not t:
+        return IDIOMA_CLIENTES
+    for codigo, aliases in IDIOMAS_CSV.items():
+        if t in aliases:
+            return codigo
+    return normalizar(t) or None
+
+
 def _etiquetas(texto: str) -> list[str]:
     vistas, lista = set(), []
     for trozo in re.split(r"[,;|]", texto or ""):
@@ -608,6 +632,17 @@ def _limpiar(fila: Fila, crudo: dict, formato_fecha: str, origenes: dict, hoy: d
         canal = Cliente.Canal.WHATSAPP
     d["canal_preferido"] = canal
 
+    idioma = _idioma(crudo.get("idioma", ""))
+    if idioma is None:
+        from apps.nucleo.idioma import IDIOMA_CLIENTES, NOMBRES
+
+        idioma = IDIOMA_CLIENTES
+        fila.avisos.append(
+            _("Idioma «%(valor)s» desconocido: se usará %(idioma)s.")
+            % {"valor": crudo["idioma"].strip(), "idioma": NOMBRES[idioma]}
+        )
+    d["idioma"] = idioma
+
     origen_txt = crudo.get("origen", "").strip()
     d["origen"] = origenes.get(clave(origen_txt), "") if origen_txt else ""
     if origen_txt and not d["origen"]:
@@ -707,6 +742,7 @@ def importar(
                 instagram=d["instagram"],
                 fecha_nacimiento=d["fecha_nacimiento"],
                 canal_preferido=d["canal_preferido"],
+                idioma=d["idioma"],
                 origen=d["origen"],
                 notas=d["notas"],
                 contacto_bloqueado=d["no_contactar"],
@@ -807,6 +843,7 @@ def plantilla_csv(idioma: str | None = None) -> str:
                 "@ana.tattoo",
                 "1994-03-21",
                 "whatsapp",
+                "es",
                 "instagram",
                 "VIP, fine line",
                 "Alérgica al látex",
@@ -814,7 +851,7 @@ def plantilla_csv(idioma: str | None = None) -> str:
                 "no",
                 "2023-06-10",
             ],
-            ["Bruno", "Díaz", "+34 612 345 678", "", "", "", "sms", "recomendacion", "", "", "no", "no", ""],
+            ["Bruno", "Díaz", "+34 612 345 678", "", "", "", "sms", "en", "recomendacion", "", "", "no", "no", ""],
         ],
         "en": [
             [
@@ -825,6 +862,7 @@ def plantilla_csv(idioma: str | None = None) -> str:
                 "@ana.tattoo",
                 "1994-03-21",
                 "whatsapp",
+                "es",
                 "instagram",
                 "VIP, fine line",
                 "Latex allergy",
@@ -832,7 +870,7 @@ def plantilla_csv(idioma: str | None = None) -> str:
                 "no",
                 "2023-06-10",
             ],
-            ["Bruno", "Diaz", "+34 612 345 678", "", "", "", "sms", "referral", "", "", "no", "no", ""],
+            ["Bruno", "Diaz", "+34 612 345 678", "", "", "", "sms", "en", "referral", "", "", "no", "no", ""],
         ],
     }[idioma]
     orden = list(cab)

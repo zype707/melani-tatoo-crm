@@ -1,10 +1,7 @@
-{% extends "base_publica.html" %}
+{% extends pagina_publica|yesno:"base_publica.html,base_sencilla.html" %}
 {% block titulo %}{% translate "Aquí no hay nada" %}{% endblock %}
+{% block idiomas %}{% endblock %}
 {% block contenido %}
-<div class="error-pagina pila">
-  <p class="error-codigo">404</p>
-  <h1>{% translate "Aquí no hay nada" %}</h1>
-  <p class="texto-suave">{% translate "La página no existe o el enlace ya no es válido." %}</p>
-  <p><a class="btn btn-primario" href="/">{% translate "Volver al inicio" %}</a></p>
-</div>
+{% translate "Aquí no hay nada" as titulo %}{% translate "La página no existe o el enlace ya no es válido." as texto %}{% translate "Volver al inicio" as volver %}
+{% include "errores/_contenido.html" with codigo="404" %}
 {% endblock %}

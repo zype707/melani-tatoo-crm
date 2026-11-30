@@ -1,9 +1,20 @@
 {% extends "base_publica.html" %}
 {% block titulo %}{% translate "Enlace no válido" %}{% endblock %}
+{% block idiomas %}{% endblock %}
 {% block contenido %}
-<div class="error-pagina pila">
-  <p class="error-codigo">⨯</p>
-  <h1>{% translate "Este enlace ya no funciona" %}</h1>
-  <p class="texto-suave">{% translate "Puede que haya caducado o que lo hayamos renovado." %}{% if ajustes.telefono %} {% blocktranslate with telefono=ajustes.telefono %}Escríbenos al {{ telefono }} y te enviamos uno nuevo.{% endblocktranslate %}{% endif %}</p>
+<div class="tl-rejilla">
+  <section class="tl-tarjeta tl-oscura tl-mensaje tl-aparece" aria-labelledby="t-invalido">
+    <div>
+      <p class="tl-etiqueta">{% translate "Enlace" %}</p>
+      <h1 class="tl-titular" id="t-invalido">{% translate "Este enlace ya no <em class='tl-gotica'>funciona</em>" %}</h1>
+    </div>
+    <div class="tl-mensaje-pie">
+      <div class="tl-pila">
+        <p class="tl-entradilla">{% translate "Puede que haya caducado." %}{% if ajustes.telefono %} {% blocktranslate with telefono=ajustes.telefono %}Escríbenos al {{ telefono }} y te enviamos uno nuevo.{% endblocktranslate %}{% endif %}</p>
+        {% if ajustes.reservas_activas %}<div class="tl-botones"><a class="tl-boton" href="{% url 'reserva_publica' idioma=idioma_pagina %}">{% translate "Pide tu cita" %} <span class="tl-flecha" aria-hidden="true">↗</span></a></div>{% endif %}
+      </div>
+      <p class="tl-signo" aria-hidden="true">✕</p>
+    </div>
+  </section>
 </div>
 {% endblock %}

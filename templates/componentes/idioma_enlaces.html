@@ -1,0 +1,4 @@
+{% enlaces_idioma as idiomas_pagina %}
+<nav class="selector-idioma" aria-label="{% translate "Idioma" %}">
+  {% for i in idiomas_pagina %}<a href="{{ i.url }}" lang="{{ i.codigo }}" hreflang="{{ i.codigo }}" title="{{ i.nombre }}"{% if i.activo %} aria-current="true"{% endif %}>{{ i.codigo|upper }}</a>{% endfor %}
+</nav>

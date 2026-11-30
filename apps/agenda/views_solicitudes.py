@@ -12,9 +12,9 @@ from apps.clientes.models import Cliente
 from apps.mensajeria import canales, variables
 from apps.mensajeria import servicios as mensajes
 from apps.mensajeria.models import Categoria, Plantilla
-from apps.nucleo import tokens, visitas
+from apps.nucleo import enlaces, idioma, tokens, visitas
 from apps.nucleo.archivos import servir
-from apps.nucleo.decoradores import vista_publica
+from apps.nucleo.decoradores import idioma_en_url, vista_publica
 from apps.nucleo.limites import limitar, superado
 from apps.nucleo.models import AjustesEstudio
 from apps.nucleo.red import ip_cliente
@@ -33,11 +33,7 @@ PESTANAS = [
 ]
 
 
-def _enlace_publico():
-    enlace = tokens.enlace_estudio_vigente(tokens.EnlacePublico.Proposito.RESERVA)
-    if enlace is None:
-        return None, ""
-    return enlace, tokens.url_absoluta(reverse("reserva_publica", args=[enlace.token_visible]))
+RESERVA = tokens.EnlacePublico.Proposito.RESERVA
 
 
 # --- Bandeja privada ------------------------------------------------------------------------
@@ -49,7 +45,6 @@ def lista(request):
         estado = Estado.NUEVA
     qs = SolicitudReserva.objects.filter(estado=estado).prefetch_related("imagenes")
     cuentas = {e: SolicitudReserva.objects.filter(estado=e).count() for e, _ in PESTANAS}
-    enlace, url = _enlace_publico()
     return render(
         request,
         "solicitudes/lista.html",
@@ -57,26 +52,19 @@ def lista(request):
             "solicitudes": qs[:100],
             "estado": estado,
             "pestanas": [(e, n, cuentas[e]) for e, n in PESTANAS],
-            "enlace": enlace,
-            "url_publica": url,
+            "enlaces": enlaces.variantes(RESERVA),
             "ajustes": AjustesEstudio.obtener(),
-            "visitas": visitas.totales(tokens.EnlacePublico.Proposito.RESERVA, 30),
+            "visitas": visitas.totales(RESERVA, 30),
         },
     )
 
 
 @require_POST
 def gestionar_enlace(request):
+    """Abrir o cerrar la agenda. La dirección de la página de reservas es fija: no se renueva."""
     ajustes = AjustesEstudio.obtener()
     accion = request.POST.get("accion")
-    if accion == "renovar":
-        tokens.revocar(tokens.EnlacePublico.Proposito.RESERVA)
-        tokens.crear_enlace(tokens.EnlacePublico.Proposito.RESERVA, dias=365)
-        messages.success(request, _("Enlace renovado. El anterior ya no funciona: actualízalo en tu Instagram."))
-    elif accion == "crear":
-        tokens.crear_enlace(tokens.EnlacePublico.Proposito.RESERVA, dias=365)
-        messages.success(request, _("Enlace de reservas creado."))
-    elif accion in ("abrir", "cerrar"):
+    if accion in ("abrir", "cerrar"):
         ajustes.reservas_activas = accion == "abrir"
         ajustes.save(update_fields=["reservas_activas", "actualizado_en"])
         messages.success(
@@ -92,10 +80,20 @@ def detalle(request, pk):
         s.save(update_fields=["revisada_en"])
     existente = s.cliente or solicitudes.buscar_cliente(s)
     respuestas = []
-    persona = s.cliente or Cliente(nombre=s.nombre, telefono=s.telefono, canal_preferido="whatsapp")
+    persona = s.cliente or Cliente(
+        nombre=s.nombre, telefono=s.telefono, canal_preferido="whatsapp", idioma=idioma.de_cliente(s)
+    )
+    codigo = idioma.de_cliente(persona)
     for p in Plantilla.objects.filter(categoria=Categoria.SOLICITUD, activa=True):
-        texto = variables.renderizar(p.cuerpo, {**variables.contexto(persona), "nombre": s.nombre})
-        respuestas.append({"plantilla": p, "texto": texto, "acciones": canales.acciones_para(persona, texto)})
+        texto = variables.renderizar(p.texto(codigo), {**variables.contexto(persona), "nombre": s.nombre})
+        respuestas.append(
+            {
+                "plantilla": p,
+                "texto": texto,
+                "idioma": p.idioma_usado(codigo),
+                "acciones": canales.acciones_para(persona, texto),
+            }
+        )
     return render(
         request,
         "solicitudes/detalle.html",
@@ -175,16 +173,26 @@ def imagen(request, pk, variante="completa"):
 
 
 # --- Página pública ---------------------------------------------------------------------------
+# Dirección fija: /reserva/ (detecta el idioma), /es/reserva/ y /en/reserva/. Ver apps/nucleo/enlaces.py.
 
 
 @vista_publica
+def reserva_auto(request):
+    return enlaces.redirigir_a_idioma(request, RESERVA)
+
+
+@vista_publica
+def reserva_antigua(request, token):
+    """Enlaces con token de antes de las direcciones fijas: siguen funcionando y llevan a la página fija."""
+    return enlaces.redirigir_a_idioma(request, RESERVA)
+
+
+@vista_publica
+@idioma_en_url
 @limitar("reserva", limite=5, ventana_segundos=3600)
-@contar_visita(tokens.EnlacePublico.Proposito.RESERVA)
-def reserva_publica(request, token):
+@contar_visita(RESERVA)
+def reserva_publica(request, idioma):
     ajustes = AjustesEstudio.obtener()
-    enlace = tokens.resolver(tokens.EnlacePublico.Proposito.RESERVA, token, contar_uso=request.method == "GET")
-    if enlace is None:
-        return render(request, "publico/enlace_invalido.html", status=404)
     if not ajustes.reservas_activas:
         return render(request, "publico/reservas_cerradas.html")
 
@@ -203,7 +211,7 @@ def reserva_publica(request, token):
             return render(request, "errores/413.html", status=413)
         if superado("reserva-global", limite=150, ventana_segundos=86400):
             return render(request, "errores/429.html", status=429)
-        form = SolicitudForm(request.POST, request.FILES, edad_minima=ajustes.edad_minima)
+        form = SolicitudForm(request.POST, request.FILES, edad_minima=ajustes.edad_minima, idioma=idioma)
         if form.is_valid():
             with transaction.atomic():
                 s = form.save(commit=False)
@@ -215,20 +223,24 @@ def reserva_publica(request, token):
                 for principal, mini in form.cleaned_data["imagenes"]:
                     ImagenSolicitud.objects.create(solicitud=s, imagen=principal, miniatura=mini)
             _avisar_solicitud(s)
-            return redirect("reserva_gracias", token=token)
+            return redirect("reserva_gracias", idioma=idioma)
     else:
         inicial = {}
         if diseno:
-            inicial["descripcion"] = _("Me interesa el flash «%(titulo)s».") % {"titulo": diseno.titulo}
-        form = SolicitudForm(edad_minima=ajustes.edad_minima, initial=inicial)
-    return render(request, "publico/reserva.html", {"form": form, "diseno": diseno, "token": token})
+            inicial["descripcion"] = _("Me interesa el flash «%(titulo)s».") % {"titulo": diseno.titulo_para(idioma)}
+        form = SolicitudForm(edad_minima=ajustes.edad_minima, initial=inicial, idioma=idioma)
+    return render(
+        request,
+        "publico/reserva.html",
+        {"form": form, "diseno": diseno, "catalogo": ajustes.flash_publico, "pagina": "reserva"},
+    )
 
 
 @vista_publica
-def reserva_gracias(request, token):
-    if tokens.resolver(tokens.EnlacePublico.Proposito.RESERVA, token, contar_uso=False) is None:
-        return render(request, "publico/enlace_invalido.html", status=404)
-    return render(request, "publico/reserva_gracias.html")
+@idioma_en_url
+def reserva_gracias(request, idioma):
+    ajustes = AjustesEstudio.obtener()
+    return render(request, "publico/reserva_gracias.html", {"catalogo": ajustes.flash_publico, "pagina": "reserva"})
 
 
 def _avisar_solicitud(s: SolicitudReserva) -> None:

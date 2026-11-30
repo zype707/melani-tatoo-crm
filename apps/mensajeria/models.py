@@ -6,6 +6,8 @@ from django.db.models import Q
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
+from apps.nucleo import idioma as idiomas
+
 
 class Categoria(models.TextChoices):
     RECORDATORIO = "recordatorio", _("Recordatorio de cita")
@@ -57,7 +59,10 @@ class Canal(models.TextChoices):
 class Plantilla(models.Model):
     nombre = models.CharField(_("Nombre"), max_length=80)
     categoria = models.CharField(_("Para"), max_length=20, choices=Categoria.choices, default=Categoria.GENERAL)
-    cuerpo = models.TextField(_("Texto"))
+    # Texto en español (`cuerpo`) y en inglés (`cuerpo_en`): a cada clienta le llega el de su idioma.
+    # Basta con uno; si falta el de su idioma, se usa el otro.
+    cuerpo = models.TextField(_("Texto en español"), blank=True)
+    cuerpo_en = models.TextField(_("Texto en inglés"), blank=True)
     es_promocional = models.BooleanField(
         _("Es promocional"),
         default=False,
@@ -79,6 +84,21 @@ class Plantilla(models.Model):
     @classmethod
     def para(cls, categoria: str) -> "Plantilla | None":
         return cls.objects.filter(categoria=categoria, activa=True).order_by("-predeterminada", "pk").first()
+
+    def texto(self, idioma: str | None = None) -> str:
+        """El texto en ese idioma (o en el otro si aún no está escrito)."""
+        return idiomas.texto(self, "cuerpo", idioma)
+
+    def idioma_usado(self, idioma: str | None = None) -> str:
+        return idiomas.idioma_usado(self, "cuerpo", idioma)
+
+    @property
+    def idiomas_escritos(self) -> list[str]:
+        return [i for i in idiomas.IDIOMAS if idiomas.tiene(self, "cuerpo", i)]
+
+    @property
+    def idiomas_que_faltan(self) -> list[str]:
+        return [i for i in idiomas.IDIOMAS if not idiomas.tiene(self, "cuerpo", i)]
 
 
 class PasoCuidado(models.Model):
@@ -118,6 +138,12 @@ class FechaDestacada(models.Model):
         DOMINGO = 6, _("domingo")
 
     nombre = models.CharField(_("Nombre"), max_length=80)
+    nombre_en = models.CharField(
+        _("Nombre en inglés"),
+        max_length=80,
+        blank=True,
+        help_text=_("Para la variable {fecha_destacada} en los mensajes en inglés. Vacío = el mismo nombre."),
+    )
     regla = models.CharField(_("Se repite"), max_length=10, choices=Regla.choices, default=Regla.FIJA)
     mes = models.PositiveSmallIntegerField(_("Mes"), null=True, blank=True)
     dia = models.PositiveSmallIntegerField(_("Día"), null=True, blank=True)
@@ -270,6 +296,8 @@ class MensajePreparado(models.Model):
     # repetir la generación nunca duplica mensajes.
     clave = models.CharField(max_length=160, unique=True)
     texto = models.TextField()
+    # Idioma en el que se escribió el texto (el de la clienta o, si la plantilla no lo tenía, el otro).
+    idioma = models.CharField(max_length=2, choices=idiomas.OPCIONES, blank=True)
     motivo = models.CharField(max_length=200, blank=True)
     plantilla = models.ForeignKey(Plantilla, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
     es_promocional = models.BooleanField(default=False)
@@ -307,6 +335,11 @@ class MensajePreparado(models.Model):
     @property
     def icono(self) -> str:
         return ICONOS.get(self.tipo, "mensajes")
+
+    @property
+    def en_otro_idioma(self) -> bool:
+        """El texto no está en el idioma de la clienta (su plantilla no tenía esa versión)."""
+        return bool(self.idioma) and self.idioma != idiomas.de_cliente(self.cliente)
 
     @property
     def prioridad(self) -> int:

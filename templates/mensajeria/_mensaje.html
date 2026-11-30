@@ -5,6 +5,7 @@
       <a class="fila-titulo" href="{% url 'clientes:ficha' m.cliente.pk %}">{{ m.cliente.nombre_completo }}</a>
       <span class="fila-sub">{{ m.get_tipo_display }}{% if m.motivo %} · {{ m.motivo }}{% endif %}</span>
     </div>
+    {% if m.idioma %}<span class="etiqueta etiqueta-mini mono{% if m.en_otro_idioma %} etiqueta-falta{% endif %}" lang="{{ m.idioma }}" title="{% if m.en_otro_idioma %}{% translate "Su plantilla no tiene texto en el idioma de esta clienta: va en el otro. Escríbelo en Plantillas o cámbialo aquí." %}{% else %}{% translate "Idioma del mensaje (el de la clienta)" %}{% endif %}">{{ m.idioma|upper }}</span>{% endif %}
     {% if m.es_promocional %}<span class="etiqueta etiqueta-mini" title="{% translate "Solo para quien aceptó promociones" %}">{% translate "Promo" %}</span>{% endif %}
   </header>
   {% if m.estado == "enviado" %}

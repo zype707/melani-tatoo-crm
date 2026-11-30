@@ -10,14 +10,21 @@
   <section class="bloque formulario">
     {% if form.non_field_errors %}<div class="alerta">{% for e in form.non_field_errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
     <div class="formulario-2">{{ form.nombre.as_field_group }}{{ form.categoria.as_field_group }}</div>
+    <p class="ayuda">{% translate "A cada clienta le llega el texto de su idioma (lo eliges en su ficha). Si dejas uno vacío, se usa el otro." %}</p>
     <div class="campo{% if form.cuerpo.errors %} campo-con-error{% endif %}">
-      <label for="{{ form.cuerpo.id_for_label }}">{% translate "Texto" %}</label>
-      <textarea name="cuerpo" id="{{ form.cuerpo.id_for_label }}" rows="8" data-editor-plantilla
-                hx-post="{% url 'mensajeria:vista_previa' %}" hx-trigger="input changed delay:300ms, insertar" hx-target="#vista-previa">{{ form.cuerpo.value|default:"" }}</textarea>
+      <label for="{{ form.cuerpo.id_for_label }}"><span class="etiqueta etiqueta-mini mono" lang="es">ES</span> {% translate "Texto en español" %}</label>
+      <textarea name="cuerpo" id="{{ form.cuerpo.id_for_label }}" rows="7" lang="es" data-editor-plantilla
+                hx-post="{% url 'mensajeria:vista_previa' %}?idioma=es" hx-trigger="input changed delay:300ms, insertar" hx-target="#vista-previa-es" hx-swap="outerHTML">{{ form.cuerpo.value|default:"" }}</textarea>
       {{ form.cuerpo.errors }}
     </div>
+    <div class="campo{% if form.cuerpo_en.errors %} campo-con-error{% endif %}">
+      <label for="{{ form.cuerpo_en.id_for_label }}"><span class="etiqueta etiqueta-mini mono" lang="en">EN</span> {% translate "Texto en inglés" %}</label>
+      <textarea name="cuerpo_en" id="{{ form.cuerpo_en.id_for_label }}" rows="7" lang="en" data-editor-plantilla
+                hx-post="{% url 'mensajeria:vista_previa' %}?idioma=en" hx-trigger="input changed delay:300ms, insertar" hx-target="#vista-previa-en" hx-swap="outerHTML">{{ form.cuerpo_en.value|default:"" }}</textarea>
+      {{ form.cuerpo_en.errors }}
+    </div>
     <div class="campo">
-      <span class="campo-etiqueta">{% translate "Insertar variable" %}</span>
+      <span class="campo-etiqueta">{% translate "Insertar variable" %} <span class="texto-peq texto-suave">{% translate "(en el último cuadro en el que escribiste)" %}</span></span>
       <div class="variables">
         {% for clave, ayuda in variables.items %}<button type="button" class="etiqueta boton-variable" data-insertar-variable="{{ clave }}" title="{{ ayuda }}">{{ "{" }}{{ clave }}{{ "}" }}</button>{% endfor %}
       </div>
@@ -33,7 +40,10 @@
   </section>
   <aside class="pila">
     <h2 class="titulo-seccion">{% translate "Vista previa" %}</h2>
-    {% include "mensajeria/_vista_previa.html" %}
+    {% for p in previas %}
+      <span class="texto-peq texto-suave">{{ p.nombre_idioma }}</span>
+      {% include "mensajeria/_vista_previa.html" %}
+    {% endfor %}
     <p class="texto-peq texto-suave">{% translate "Con datos de ejemplo. Las variables en blanco se ven tal cual para que las corrijas." %}</p>
   </aside>
 </form>

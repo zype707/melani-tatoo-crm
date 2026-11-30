@@ -3,7 +3,7 @@ from django.db import models
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
-from . import textos
+from . import textos, textos_en
 
 NOMBRE_MARCA = "ink_mels"
 
@@ -15,6 +15,7 @@ class AjustesEstudio(models.Model):
     nombre = models.CharField(_("Nombre del estudio"), max_length=120, default=NOMBRE_MARCA)
     nombre_artista = models.CharField(_("Nombre de la artista"), max_length=120, blank=True)
     eslogan = models.CharField(_("Frase corta"), max_length=160, blank=True)
+    eslogan_en = models.CharField(_("Frase corta (inglés)"), max_length=160, blank=True)
     logo = models.ImageField(_("Logotipo"), upload_to="marca/", blank=True)
     telefono = models.CharField(_("Teléfono"), max_length=32, blank=True)
     email = models.EmailField(_("Email"), blank=True)
@@ -26,13 +27,25 @@ class AjustesEstudio(models.Model):
     edad_minima = models.PositiveSmallIntegerField(_("Edad mínima"), default=18)
 
     # Textos legales y de cuidados
+    # Los textos que leen las clientas van en español (campo base) y en inglés (campo *_en): cada una ve
+    # el de su idioma. Si el inglés se deja vacío, se muestra el español (ver apps/nucleo/idioma.py).
     texto_consentimiento = models.TextField(
         _("Texto del consentimiento informado"), default=textos.TEXTO_CONSENTIMIENTO
     )
+    texto_consentimiento_en = models.TextField(
+        _("Texto del consentimiento informado (inglés)"), blank=True, default=textos_en.TEXTO_CONSENTIMIENTO
+    )
     version_consentimiento = models.PositiveIntegerField(default=1, editable=False)
     texto_privacidad = models.TextField(_("Aviso de privacidad"), default=textos.TEXTO_PRIVACIDAD)
+    texto_privacidad_en = models.TextField(
+        _("Aviso de privacidad (inglés)"), blank=True, default=textos_en.TEXTO_PRIVACIDAD
+    )
     politica_senas = models.TextField(_("Política de señas y cancelación"), default=textos.POLITICA_SENAS)
+    politica_senas_en = models.TextField(
+        _("Política de señas y cancelación (inglés)"), blank=True, default=textos_en.POLITICA_SENAS
+    )
     texto_cuidados = models.TextField(_("Cuidados generales"), default=textos.TEXTO_CUIDADOS)
+    texto_cuidados_en = models.TextField(_("Cuidados generales (inglés)"), blank=True, default=textos_en.TEXTO_CUIDADOS)
     retencion_consentimientos_anios = models.PositiveSmallIntegerField(
         _("Años de conservación de consentimientos"),
         default=2,
@@ -42,6 +55,9 @@ class AjustesEstudio(models.Model):
     # Reservas y flash públicos
     reservas_activas = models.BooleanField(_("Aceptar solicitudes de reserva"), default=True)
     reserva_bienvenida = models.TextField(_("Texto de bienvenida"), default=textos.RESERVA_BIENVENIDA)
+    reserva_bienvenida_en = models.TextField(
+        _("Texto de bienvenida (inglés)"), blank=True, default=textos_en.RESERVA_BIENVENIDA
+    )
     flash_publico = models.BooleanField(_("Publicar catálogo de flash"), default=False)
 
     # Retención
@@ -88,13 +104,16 @@ class AjustesEstudio(models.Model):
     def obtener(cls) -> "AjustesEstudio":
         obj, creado = cls.objects.get_or_create(pk=1)
         if creado and settings.LANGUAGE_CODE.startswith("en"):
-            # Textos de partida en el idioma del estudio (el modelo trae los de español por defecto).
-            from . import textos_en
-
-            for campo, texto in textos_en.POR_CAMPO.items():
-                setattr(obj, campo, texto)
-            obj.save()
+            # Los textos para clientas ya traen las dos versiones; solo el tono de la IA (para ti) va en inglés.
+            obj.ia_tono = textos_en.IA_TONO
+            obj.save(update_fields=["ia_tono"])
         return obj
+
+    def texto(self, campo: str, idioma: str | None = None) -> str:
+        """Un texto para clientas en su idioma: ``ajustes.texto("politica_senas", "en")``."""
+        from .idioma import texto
+
+        return texto(self, campo, idioma)
 
     @property
     def limite_ia(self) -> int:
@@ -144,11 +163,11 @@ class RegistroAuditoria(models.Model):
 
 
 class EnlacePublico(models.Model):
-    """Token de acceso a una página pública.
+    """Token de acceso a una página personal (cita, datos): solo se guarda su SHA-256.
 
-    El token nunca se guarda en claro salvo en los enlaces que el estudio
-    publica por diseño (reserva y catálogo). Para los enlaces de un cliente
-    concreto (cita) solo se guarda su SHA-256.
+    RESERVA y CATALOGO se conservan como propósitos porque las estadísticas de visitas los usan, pero
+    esas páginas ya no tienen token: su dirección es fija (apps/nucleo/enlaces.py). `token_visible` solo
+    lo tienen los enlaces antiguos de reserva y catálogo, que hoy redirigen a la dirección fija.
     """
 
     class Proposito(models.TextChoices):

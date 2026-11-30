@@ -1,34 +1,54 @@
 {% extends "base_publica.html" %}
 {% block titulo %}{% translate "Flash disponibles" %}{% endblock %}
 {% block contenido %}
-<div class="pila-g">
-  <header class="reserva-cabecera">
-    <span class="texto-suave">{{ ajustes.nombre_artista|default:ajustes.nombre }}</span>
-    <h1>{% translate "Flash" %}</h1>
-    <p>{% translate "Diseños listos para tatuar. Elige uno y te escribo para darte fecha." %}</p>
-  </header>
-  {% if disenos %}
-    <div class="rejilla-flash">
-      {% for d in disenos %}
-        <article class="tarjeta-flash estado-flash-{{ d.estado }}">
-          <div class="tarjeta-flash-imagen">
-            <img src="{% url 'flash_publico_imagen' token=token pk=d.pk %}" alt="{{ d.titulo }}" loading="lazy" width="300" height="300">
-            {% if d.estado == "reservado" %}<span class="sello">{% translate "Reservado" %}</span>{% endif %}
-          </div>
-          <div class="tarjeta-flash-texto">
-            <div class="fila-entre"><strong>{{ d.titulo }}</strong>{% if d.precio %}<span class="numerico">{{ d.precio|dinero }}</span>{% endif %}</div>
-            <span class="texto-peq texto-suave">{{ d.tamano }}{% if d.zona_sugerida %} · {{ d.get_zona_sugerida_display|lower }}{% endif %}{% if not d.repetible %} {% translate "· pieza única" %}{% endif %}</span>
-            {% if d.descripcion %}<p class="texto-peq">{{ d.descripcion }}</p>{% endif %}
+<div class="tl-rejilla">
+  <section class="tl-tarjeta tl-oscura tl-hero tl-aparece" aria-labelledby="t-flash">
+    <div>
+      <p class="tl-etiqueta">{% translate "Flash" %} · {{ ajustes.nombre_artista|default:ajustes.nombre }}</p>
+      <h1 class="tl-titular" id="t-flash">{% translate "Diseños listos para tu <em class='tl-gotica'>piel</em>" %}</h1>
+    </div>
+    <div class="tl-hero-lado">
+      <p class="tl-cifra">{{ disenos|length|stringformat:"02d" }}</p>
+      <p class="tl-entradilla">{% translate "Elige uno y te escribo para darte fecha. Las piezas únicas solo se tatúan una vez." %}</p>
+      {% if reserva %}<a class="tl-boton" href="{% url 'reserva_publica' idioma=idioma_pagina %}">{% translate "¿Tienes tu propia idea?" %} <span class="tl-flecha" aria-hidden="true">↗</span></a>{% endif %}
+    </div>
+  </section>
+</div>
+
+{% if disenos %}
+  <div class="tl-rejilla-flash">
+    {% for d in disenos %}
+      <article class="tl-tile tl-aparece tl-aparece-scroll{% if d.estado == 'reservado' %} tl-tile-reservado{% endif %}" aria-labelledby="flash-{{ d.pk }}">
+        <div class="tl-foto">
+          <img src="{% url 'flash_publico_imagen' pk=d.pk %}" alt="{{ d|en_idioma:'titulo' }}" loading="lazy" width="600" height="600">
+          {% if d.estado == "reservado" %}<span class="tl-sello">{% translate "Reservado" %}</span>{% endif %}
+          <a class="tl-ver-grande" href="{% url 'flash_publico_grande' pk=d.pk %}" target="_blank" rel="noopener">{% translate "Ver en grande" %} <span aria-hidden="true">↗</span><span class="solo-lectores">: {{ d|en_idioma:'titulo' }}</span></a>
+        </div>
+        <div class="tl-tile-cuerpo">
+          <p class="tl-tile-meta tl-mono"><span>Nº {{ forloop.counter|stringformat:"02d" }}</span><span>{{ d.tamano }}{% if d.zona_sugerida %} · {{ d.get_zona_sugerida_display }}{% endif %}</span></p>
+          <h2 class="tl-tile-titulo" id="flash-{{ d.pk }}">{{ d|en_idioma:'titulo' }}</h2>
+          {% with descripcion=d|en_idioma:'descripcion' %}{% if descripcion %}<p class="tl-texto-peq">{{ descripcion }}</p>{% endif %}{% endwith %}
+          {% if not d.repetible %}<p class="tl-mono tl-suave">{% translate "Pieza única" %}</p>{% endif %}
+          <div class="tl-tile-pie">
+            <span class="tl-precio">{% if d.precio %}{{ d.precio|dinero }}{% endif %}</span>
             {% if d.estado == "disponible" and reserva %}
-              <a class="btn btn-primario btn-bloque" href="{% url 'reserva_publica' reserva.token_visible %}?flash={{ d.pk }}">{% translate "Lo quiero" %}</a>
+              <a class="tl-boton" href="{% url 'reserva_publica' idioma=idioma_pagina %}?flash={{ d.pk }}">{% translate "Lo quiero" %} <span class="tl-flecha" aria-hidden="true">↗</span><span class="solo-lectores">: {{ d|en_idioma:'titulo' }}</span></a>
             {% endif %}
           </div>
-        </article>
-      {% endfor %}
+        </div>
+      </article>
+    {% endfor %}
+  </div>
+  {% if not reserva %}
+    <div class="tl-tarjeta tl-aparece" role="note">
+      <p class="tl-etiqueta">{% translate "Agenda" %}</p>
+      <p class="tl-texto">{% translate "La agenda está cerrada ahora mismo." %}{% if ajustes.instagram %} {% blocktranslate with instagram=ajustes.instagram %}Escríbeme por Instagram @{{ instagram }}.{% endblocktranslate %}{% endif %}</p>
     </div>
-    {% if not reserva %}<p class="texto-suave">{% translate "La agenda está cerrada ahora mismo." %}{% if ajustes.instagram %} {% blocktranslate with instagram=ajustes.instagram %}Escríbeme por Instagram @{{ instagram }}.{% endblocktranslate %}{% endif %}</p>{% endif %}
-  {% else %}
-    <p class="texto-suave">{% translate "No hay diseños disponibles en este momento. ¡Vuelve pronto!" %}</p>
   {% endif %}
-</div>
+{% else %}
+  <div class="tl-tarjeta tl-aparece">
+    <p class="tl-etiqueta">{% translate "Flash" %}</p>
+    <p class="tl-titulo">{% translate "No hay diseños disponibles en este momento. ¡Vuelve pronto!" %}</p>
+  </div>
+{% endif %}
 {% endblock %}

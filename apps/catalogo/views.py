@@ -2,14 +2,13 @@ from django.contrib import messages
 from django.db.models import Count
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
-from django.urls import reverse
 from django.utils.translation import gettext as _
 from django.views.decorators.cache import cache_control
 from django.views.decorators.http import require_POST
 
-from apps.nucleo import tokens, visitas
+from apps.nucleo import enlaces, tokens, visitas
 from apps.nucleo.archivos import borrar_archivo, servir
-from apps.nucleo.decoradores import vista_publica
+from apps.nucleo.decoradores import idioma_en_url, vista_publica
 from apps.nucleo.limites import limitar
 from apps.nucleo.models import AjustesEstudio
 from apps.nucleo.visitas import contar_visita
@@ -20,19 +19,11 @@ from .models import DisenoFlash
 Proposito = tokens.EnlacePublico.Proposito
 
 
-def _url_catalogo():
-    enlace = tokens.enlace_estudio_vigente(Proposito.CATALOGO)
-    if not enlace:
-        return None, ""
-    return enlace, tokens.url_absoluta(reverse("flash_publico", args=[enlace.token_visible]))
-
-
 def lista(request):
     estado = request.GET.get("estado", "")
     qs = DisenoFlash.objects.annotate(n_solicitudes=Count("solicitudes"))
     if estado in DisenoFlash.Estado.values:
         qs = qs.filter(estado=estado)
-    enlace, url = _url_catalogo()
     cuentas = {e: DisenoFlash.objects.filter(estado=e).count() for e in DisenoFlash.Estado.values}
     return render(
         request,
@@ -42,8 +33,7 @@ def lista(request):
             "estado": estado,
             "estados": DisenoFlash.Estado.choices,
             "cuentas": cuentas,
-            "enlace": enlace,
-            "url_publica": url,
+            "enlaces": enlaces.variantes(Proposito.CATALOGO),
             "ajustes": AjustesEstudio.obtener(),
             "visitas": visitas.totales(Proposito.CATALOGO, 30),
         },
@@ -81,22 +71,17 @@ def cambiar_estado(request, pk):
 
 @require_POST
 def gestionar_enlace(request):
+    """Publicar u ocultar el catálogo. Su dirección es fija: no se renueva."""
     ajustes = AjustesEstudio.obtener()
     accion = request.POST.get("accion")
     if accion == "publicar":
         ajustes.flash_publico = True
         ajustes.save(update_fields=["flash_publico", "actualizado_en"])
-        if not tokens.enlace_estudio_vigente(Proposito.CATALOGO):
-            tokens.crear_enlace(Proposito.CATALOGO, dias=365)
         messages.success(request, _("Catálogo publicado."))
     elif accion == "ocultar":
         ajustes.flash_publico = False
         ajustes.save(update_fields=["flash_publico", "actualizado_en"])
         messages.success(request, _("Catálogo oculto."))
-    elif accion == "renovar":
-        tokens.revocar(Proposito.CATALOGO)
-        tokens.crear_enlace(Proposito.CATALOGO, dias=365)
-        messages.success(request, _("Enlace del catálogo renovado."))
     return redirect("catalogo:lista")
 
 
@@ -106,33 +91,54 @@ def imagen(request, pk, variante="mini"):
 
 
 # --- Público ------------------------------------------------------------------------------------
-
-
-def _token_valido(token: str) -> bool:
-    return bool(
-        tokens.resolver(Proposito.CATALOGO, token, contar_uso=False)
-        or tokens.resolver(Proposito.RESERVA, token, contar_uso=False)
-    )
+# Dirección fija: /catalogo/ (detecta el idioma), /es/catalogo/ y /en/catalogo/. Ver apps/nucleo/enlaces.py.
 
 
 @vista_publica
+def catalogo_auto(request):
+    return enlaces.redirigir_a_idioma(request, Proposito.CATALOGO)
+
+
+@vista_publica
+def catalogo_antiguo(request, token):
+    """Enlaces con token de antes de las direcciones fijas: llevan a la página fija."""
+    return enlaces.redirigir_a_idioma(request, Proposito.CATALOGO)
+
+
+@vista_publica
+def imagen_antigua(request, token, pk, variante="mini"):
+    nombre = "flash_publico_grande" if variante == "grande" else "flash_publico_imagen"
+    return redirect(nombre, pk=pk)
+
+
+@vista_publica
+@idioma_en_url
 @limitar("catalogo", limite=120, ventana_segundos=600, metodos=("GET",))
 @contar_visita(Proposito.CATALOGO)
-def publico(request, token):
+def publico(request, idioma):
     ajustes = AjustesEstudio.obtener()
-    enlace = tokens.resolver(Proposito.CATALOGO, token)
-    if enlace is None or not ajustes.flash_publico:
-        return render(request, "publico/enlace_invalido.html", status=404)
+    if not ajustes.flash_publico:
+        return render(
+            request,
+            "publico/catalogo_oculto.html",
+            {"reserva": ajustes.reservas_activas, "pagina": "catalogo"},
+            status=404,
+        )
     disenos = DisenoFlash.objects.filter(publico=True).exclude(estado=DisenoFlash.Estado.VENDIDO)
-    reserva = tokens.enlace_estudio_vigente(Proposito.RESERVA) if ajustes.reservas_activas else None
-    return render(request, "publico/flash.html", {"disenos": disenos, "token": token, "reserva": reserva})
+    return render(
+        request,
+        "publico/flash.html",
+        {"disenos": disenos, "reserva": ajustes.reservas_activas, "catalogo": True, "pagina": "catalogo"},
+    )
 
 
 @vista_publica
 @limitar("catalogo-img", limite=600, ventana_segundos=600, metodos=("GET",))
 @cache_control(private=True, max_age=3600)
-def imagen_publica(request, token, pk, variante="mini"):
-    if not _token_valido(token):
+def imagen_publica(request, pk, variante="mini"):
+    """Imagen de un diseño visible: la usan el catálogo y la página de reservas (flash elegido)."""
+    ajustes = AjustesEstudio.obtener()
+    if not (ajustes.flash_publico or ajustes.reservas_activas):
         raise Http404
     d = get_object_or_404(DisenoFlash, pk=pk)
     if not d.visible_al_publico:

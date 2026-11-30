@@ -50,11 +50,15 @@
   }
   document.addEventListener("bandeja-cambio", function () { setTimeout(actualizarContador, 50); });
 
-  /* Editor de plantillas: insertar variable en el cursor */
+  /* Editor de plantillas: insertar variable en el cursor (del último cuadro usado: español o inglés) */
+  var ultimaArea = null;
+  document.addEventListener("focusin", function (e) {
+    if (e.target.matches && e.target.matches("[data-editor-plantilla]")) ultimaArea = e.target;
+  });
   document.addEventListener("click", function (e) {
     var b = e.target.closest("[data-insertar-variable]");
     if (!b) return;
-    var area = document.querySelector("[data-editor-plantilla]");
+    var area = (ultimaArea && document.body.contains(ultimaArea)) ? ultimaArea : document.querySelector("[data-editor-plantilla]");
     if (!area) return;
     var trozo = "{" + b.dataset.insertarVariable + "}";
     var ini = area.selectionStart || area.value.length;

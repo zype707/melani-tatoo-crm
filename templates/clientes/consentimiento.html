@@ -13,7 +13,7 @@
 
   <section class="bloque bloque-hueso texto-legal" aria-labelledby="t-texto">
     <h2 id="t-texto" class="solo-lectores">{% translate "Texto del consentimiento" %}</h2>
-    <div class="texto-pre">{{ ajustes.texto_consentimiento }}</div>
+    <div class="texto-pre" lang="{{ LANGUAGE_CODE }}">{{ texto_consentimiento }}</div>
   </section>
 
   <section class="bloque formulario" aria-labelledby="t-datos">

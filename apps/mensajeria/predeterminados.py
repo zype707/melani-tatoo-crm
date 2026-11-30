@@ -1,6 +1,9 @@
 """Contenido inicial del estudio: plantillas, cuidados, fechas destacadas (EE. UU.)
 y tipos de cita. Se crea una sola vez con `manage.py inicializar_estudio`.
 
+Lo que leen las clientas (texto de las plantillas, nombre de las fechas y de los tipos de cita) se crea en
+español y en inglés: a cada una le llega el de su idioma. Las traducciones viven en predeterminados_en.py.
+
 Las categorías de plantilla añadidas después del primer despliegue (CATEGORIAS_NUEVAS) se crean
 también en estudios ya inicializados, una sola vez: si existe alguna plantilla de esa categoría
 (aunque esté desactivada), no se toca nada.
@@ -208,46 +211,68 @@ FECHAS = [
 ]
 
 
-def _en_idioma(idioma: str):
-    """Devuelve las listas de contenido en el idioma del estudio (es por defecto, o en)."""
-    if not idioma.startswith("en"):
-        return PLANTILLAS, CUIDADOS, FECHAS, {}
+def _ingles(idioma: str | None) -> bool:
+    return (idioma or settings.LANGUAGE_CODE).startswith("en")
+
+
+def textos_de_partida(clave: str) -> tuple[str, str]:
+    """(español, inglés) de una plantilla de partida."""
     from . import predeterminados_en as en
 
-    plantillas = [(c, *en.PLANTILLAS[c][:1], cat, promo, en.PLANTILLAS[c][1]) for c, _n, cat, promo, _t in PLANTILLAS]
-    cuidados = [(en.CUIDADOS[clave], dias, clave, retoque) for _n, dias, clave, retoque in CUIDADOS]
-    fechas = [(en.FECHAS[f[7]], *f[1:]) for f in FECHAS]
-    return plantillas, cuidados, fechas, en.TIPOS
+    espanol = next(t for c, _n, _cat, _p, t in PLANTILLAS if c == clave)
+    return espanol, en.PLANTILLAS[clave][1]
+
+
+def _plantillas(idioma: str | None):
+    """(clave, nombre, categoría, promocional, texto en español, texto en inglés).
+
+    El nombre de la plantilla es para ti (va en el idioma del estudio); el texto, en los dos idiomas.
+    """
+    from . import predeterminados_en as en
+
+    ingles = _ingles(idioma)
+    return [
+        (c, en.PLANTILLAS[c][0] if ingles else nombre, cat, promo, texto, en.PLANTILLAS[c][1])
+        for c, nombre, cat, promo, texto in PLANTILLAS
+    ]
 
 
 @transaction.atomic
 def crear_predeterminados(idioma: str | None = None) -> dict:
-    """Crea el contenido inicial en el idioma del estudio (IDIOMA / LANGUAGE_CODE)."""
+    """Crea el contenido inicial: textos para clientas en español e inglés; nombres internos en el idioma
+    del estudio (IDIOMA / LANGUAGE_CODE)."""
+    from . import predeterminados_en as en
+
     creado = {"plantillas": 0, "cuidados": 0, "fechas": 0, "tipos": 0, "horario": 0}
     if Plantilla.objects.exists():
         creado["plantillas"] = crear_plantillas_nuevas(idioma)
         return creado
-    plantillas, cuidados, fechas, tipos_traducidos = _en_idioma(idioma or settings.LANGUAGE_CODE)
+    ingles = _ingles(idioma)
     por_clave = {}
     vistas = set()
-    for clave, nombre, categoria, promo, texto in plantillas:
+    for clave, nombre, categoria, promo, texto, texto_en in _plantillas(idioma):
         por_clave[clave] = Plantilla.objects.create(
             nombre=nombre,
             categoria=categoria,
             es_promocional=promo,
             cuerpo=texto,
+            cuerpo_en=texto_en,
             predeterminada=categoria not in vistas,
         )
         vistas.add(categoria)
         creado["plantillas"] += 1
-    for nombre, dias, clave, retoque in cuidados:
+    for nombre, dias, clave, retoque in CUIDADOS:
         PasoCuidado.objects.create(
-            nombre=nombre, dias_despues=dias, plantilla=por_clave[clave], es_oferta_retoque=retoque
+            nombre=en.CUIDADOS[clave] if ingles else nombre,
+            dias_despues=dias,
+            plantilla=por_clave[clave],
+            es_oferta_retoque=retoque,
         )
         creado["cuidados"] += 1
-    for nombre, regla, mes, dia, semana, dsem, ventana, clave, activa in fechas:
+    for nombre, regla, mes, dia, semana, dsem, ventana, clave, activa in FECHAS:
         FechaDestacada.objects.create(
-            nombre=nombre,
+            nombre=en.FECHAS[clave] if ingles else nombre,
+            nombre_en=en.FECHAS[clave],
             regla=regla,
             mes=mes,
             dia=dia,
@@ -271,7 +296,8 @@ def crear_predeterminados(idioma: str | None = None) -> dict:
             ]
         ):
             TipoCita.objects.create(
-                nombre=tipos_traducidos.get(nombre, nombre),
+                nombre=en.TIPOS[nombre] if ingles else nombre,
+                nombre_en=en.TIPOS[nombre],
                 categoria=cat,
                 duracion_minutos=minutos,
                 color=color,
@@ -288,12 +314,16 @@ def crear_predeterminados(idioma: str | None = None) -> dict:
 
 def crear_plantillas_nuevas(idioma: str | None = None) -> int:
     """Estudios ya inicializados: crea la plantilla de partida de las categorías nuevas que les falten."""
-    plantillas, _c, _f, _t = _en_idioma(idioma or settings.LANGUAGE_CODE)
     creadas = 0
-    for _clave, nombre, categoria, promo, texto in plantillas:
+    for _clave, nombre, categoria, promo, texto, texto_en in _plantillas(idioma):
         if categoria in CATEGORIAS_NUEVAS and not Plantilla.objects.filter(categoria=categoria).exists():
             Plantilla.objects.create(
-                nombre=nombre, categoria=categoria, es_promocional=promo, cuerpo=texto, predeterminada=True
+                nombre=nombre,
+                categoria=categoria,
+                es_promocional=promo,
+                cuerpo=texto,
+                cuerpo_en=texto_en,
+                predeterminada=True,
             )
             creadas += 1
     return creadas
