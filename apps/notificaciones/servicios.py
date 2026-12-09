@@ -3,8 +3,8 @@
 - `notificar(tipo, datos, url=..., clave=...)` guarda el aviso (centro de avisos) y lo envía al
   momento a los dispositivos suscritos de cada usuaria que no haya silenciado ese grupo.
 - Las claves VAPID salen de `SECRET_KEY` (derivación HMAC-SHA256 sobre P-256), así que no hay nada
-  que configurar en Render: la web y los cron jobs comparten `SECRET_KEY` por el grupo de entorno y
-  firman con la misma clave. Con `VAPID_PRIVATE_KEY` se puede usar una clave propia. Si cambia la
+  que configurar en Render: todo (web y tareas programadas) corre en el mismo servicio y firma con la
+  misma clave. Con `VAPID_PRIVATE_KEY` se puede usar una clave propia. Si cambia la
   clave, los navegadores se vuelven a suscribir solos al abrir la app (ver app.js).
 - El envío nunca rompe la acción que lo provoca: cualquier error se registra y se sigue.
 - En la web se envía en un hilo aparte (la clienta que envía una solicitud no espera al servicio
@@ -381,9 +381,10 @@ def hay_algo(datos: dict) -> bool:
 
 
 def enviar_resumenes(ahora=None, *, margen_horas: int = 3) -> int:
-    """Lo llama cada hora el cron `ink-mels-avisos`. A cada usuaria le llega a su hora (una vez al día).
+    """Lo llama cada hora el planificador interno (tarea «avisos»). A cada usuaria le llega a su hora
+    (una vez al día).
 
-    Si el cron falla un rato, se recupera dentro de `margen_horas`; más tarde ya no tiene sentido.
+    Si la tarea falla un rato, se recupera dentro de `margen_horas`; más tarde ya no tiene sentido.
     """
     ahora = timezone.localtime(ahora or timezone.now())
     hoy, hora = ahora.date(), ahora.hour

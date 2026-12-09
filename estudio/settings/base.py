@@ -50,7 +50,7 @@ if _render_host:
 CSRF_TRUSTED_ORIGINS = env_lista("CSRF_TRUSTED_ORIGINS")
 
 # URL pública absoluta, necesaria para los enlaces que viajan en los mensajes
-# (los cron jobs no conocen la petición HTTP, así que no se puede deducir).
+# (las tareas programadas no conocen la petición HTTP, así que no se puede deducir).
 SITE_URL = (
     env("SITE_URL")
     or (f"https://{env('SITE_HOST')}" if env("SITE_HOST") else None)
@@ -216,8 +216,13 @@ SECURE_CSP = {
 # Número de proxies inversos de confianza delante de la app (Render = 1).
 PROXIES_DE_CONFIANZA = env_int("PROXIES_DE_CONFIANZA", 0)
 
-# Secreto compartido con los cron jobs para disparar tareas que necesitan el
-# disco persistente (Render no permite montar el disco en un cron job).
+# Las tareas programadas (bandeja diaria, copias, limpieza, avisos) las ejecuta el propio web service
+# con el planificador interno (apps/nucleo/planificador.py, arrancado desde gunicorn.conf.py).
+# PLANIFICADOR=0 lo apaga (p. ej. si se vuelven a usar cron jobs externos).
+PLANIFICADOR = env("PLANIFICADOR", "1") == "1"
+
+# Opcional: secreto para disparar desde fuera (POST /interno/tareas/<tarea>/) las tareas que necesitan
+# el disco. Con el planificador interno ya no hace falta.
 TAREAS_SECRETO = env("TAREAS_SECRETO", "")
 
 # --- Internacionalización ------------------------------------------------------
@@ -250,7 +255,12 @@ STATICFILES_DIRS = [BASE_DIR / "static"]
 MEDIA_ROOT = Path(env("MEDIA_ROOT", str(BASE_DIR / "media_privado")))
 MEDIA_URL = "/no-publico/"
 COPIAS_ROOT = Path(env("COPIAS_ROOT", str(BASE_DIR / "copias")))
+# Copias nocturnas «de datos» (solo la base de datos) que se conservan, y copias completas
+# (datos + archivos, una por semana) que se conservan. Las completas son las que ocupan.
 COPIAS_A_CONSERVAR = env_int("COPIAS_A_CONSERVAR", 14)
+COPIAS_COMPLETAS_A_CONSERVAR = env_int("COPIAS_COMPLETAS_A_CONSERVAR", 2)
+# Aviso a la propietaria cuando el disco pasa de este porcentaje.
+DISCO_AVISO_PORCENTAJE = env_int("DISCO_AVISO_PORCENTAJE", 80)
 
 STORAGES = {
     "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
@@ -274,8 +284,7 @@ IA_TIMEOUT_SEGUNDOS = env_int("IA_TIMEOUT_SEGUNDOS", 25)
 IA_LIMITE_MENSUAL = env_int("IA_LIMITE_MENSUAL", 300)
 
 # --- Notificaciones (Web Push) ------------------------------------------------------
-# Sin configurar nada, la clave VAPID se deriva de SECRET_KEY (la comparten web y cron jobs por el
-# grupo de entorno de render.yaml). VAPID_PRIVATE_KEY permite usar una clave propia (PEM o base64url).
+# Sin configurar nada, la clave VAPID se deriva de SECRET_KEY (grupo de entorno de render.yaml). VAPID_PRIVATE_KEY permite usar una clave propia (PEM o base64url).
 VAPID_PRIVATE_KEY = env("VAPID_PRIVATE_KEY", "") or ""
 VAPID_CONTACTO = env("VAPID_CONTACTO", "") or ""  # mailto:… o https://…; vacío = SITE_URL
 # En la web, el envío va en un hilo aparte para no hacer esperar a nadie; en tests, en el mismo hilo.

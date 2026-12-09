@@ -7,7 +7,7 @@ class Command(BaseCommand):
     help = (
         "Borra archivos huérfanos (más de 24 h sin referencia en la BD), purga solicitudes rechazadas "
         "de más de 30 días y consentimientos de fichas anonimizadas fuera de plazo. Necesita el disco: "
-        "en Render se lanza desde el cron con «disparar_tarea limpiar_archivos»."
+        "en Render la lanza cada noche el planificador interno (tarea «mantenimiento»)."
     )
 
     def add_arguments(self, parser):

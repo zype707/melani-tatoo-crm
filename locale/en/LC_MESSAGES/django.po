@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: tinta-crm 1.1\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-30 14:09-0500\n"
+"POT-Creation-Date: 2026-12-09 11:49-0500\n"
 "PO-Revision-Date: 2026-11-25 16:00-0400\n"
 "Last-Translator: Claude\n"
 "Language-Team: English\n"
@@ -2037,7 +2037,7 @@ msgid "Usuario"
 msgstr "Username"
 
 #: apps/cuentas/forms.py:23 templates/cuentas/cuenta.html:23
-#: templates/nucleo/ajustes.html:46 templates/nucleo/ajustes.html:49
+#: templates/nucleo/ajustes.html:47 templates/nucleo/ajustes.html:50
 msgid "Contraseña"
 msgstr "Password"
 
@@ -3124,7 +3124,7 @@ msgstr "Reschedule request"
 msgid "Datos completados"
 msgstr "Details completed"
 
-#: apps/notificaciones/models.py:20 apps/notificaciones/textos.py:154
+#: apps/notificaciones/models.py:20 apps/notificaciones/textos.py:159
 msgid "Aviso del sistema"
 msgstr "System alert"
 
@@ -3338,10 +3338,23 @@ msgstr ""
 "The task “%(detalle)s” didn't finish. Check the service log in Render."
 
 #: apps/notificaciones/textos.py:147
+msgid "El disco del servidor se está llenando"
+msgstr "The server disk is filling up"
+
+#: apps/notificaciones/textos.py:148
+#, python-format
+msgid ""
+"Ya está al %(detalle)s. Amplíalo en Render (servicio › Disks) antes de que "
+"se llene: sin espacio no se guardan fotos, firmas ni copias."
+msgstr ""
+"It's already at %(detalle)s. Enlarge it in Render (service › Disks) before "
+"it fills up: without space, photos, signatures and backups can't be saved."
+
+#: apps/notificaciones/textos.py:152
 msgid "Mensajes de hoy incompletos"
 msgstr "Today's messages incomplete"
 
-#: apps/notificaciones/textos.py:148
+#: apps/notificaciones/textos.py:153
 #, python-format
 msgid ""
 "No se pudieron preparar los mensajes de «%(detalle)s». El resto de la "
@@ -3350,11 +3363,11 @@ msgstr ""
 "The “%(detalle)s” messages couldn't be prepared. The rest of the inbox is "
 "fine."
 
-#: apps/notificaciones/textos.py:151
+#: apps/notificaciones/textos.py:156
 msgid "Límite de IA alcanzado"
 msgstr "AI limit reached"
 
-#: apps/notificaciones/textos.py:152
+#: apps/notificaciones/textos.py:157
 #, python-format
 msgid ""
 "Has llegado a las %(detalle)s consultas de IA de este mes. Puedes subir el "
@@ -3401,7 +3414,7 @@ msgid "— Elige —"
 msgstr "— Choose —"
 
 #: apps/nucleo/ayuda.py:33 apps/nucleo/ayuda.py:1645 apps/nucleo/ayuda.py:1735
-#: apps/nucleo/views.py:251 templates/agenda/_lista.html:33
+#: apps/nucleo/views.py:265 templates/agenda/_lista.html:33
 #: templates/agenda/cita_formulario.html:2
 #: templates/agenda/cita_formulario.html:7 templates/base.html:27
 #: templates/clientes/ficha.html:18
@@ -3425,7 +3438,7 @@ msgstr "More"
 
 #: apps/nucleo/ayuda.py:37 apps/nucleo/ayuda.py:1005 templates/base.html:48
 #: templates/base.html:100 templates/cuentas/cuenta.html:2
-#: templates/cuentas/cuenta.html:7 templates/nucleo/ajustes.html:56
+#: templates/cuentas/cuenta.html:7 templates/nucleo/ajustes.html:57
 msgid "Mi cuenta"
 msgstr "My account"
 
@@ -3445,7 +3458,7 @@ msgstr "Sign out"
 #: templates/mensajeria/fecha_formulario.html:25
 #: templates/mensajeria/plantilla_formulario.html:36
 #: templates/notificaciones/lista.html:57 templates/nucleo/ajustes.html:19
-#: templates/nucleo/ajustes.html:77
+#: templates/nucleo/ajustes.html:78
 msgid "Guardar"
 msgstr "Save"
 
@@ -4027,7 +4040,7 @@ msgstr "Update logo"
 msgid "Descargar exportación"
 msgstr "Download export"
 
-#: apps/nucleo/ayuda.py:199 templates/nucleo/ajustes.html:50
+#: apps/nucleo/ayuda.py:199 templates/nucleo/ajustes.html:51
 msgid "Crear copia ahora"
 msgstr "Create backup now"
 
@@ -4035,7 +4048,7 @@ msgstr "Create backup now"
 msgid "Descargar copia"
 msgstr "Download backup"
 
-#: apps/nucleo/ayuda.py:201 templates/nucleo/ajustes.html:57
+#: apps/nucleo/ayuda.py:201 templates/nucleo/ajustes.html:58
 #: templates/nucleo/auditoria.html:2 templates/nucleo/auditoria.html:5
 msgid "Registro de actividad"
 msgstr "Activity log"
@@ -4426,7 +4439,7 @@ msgid "Marca «Prioritaria» a quien deba ir primero cuando haya un hueco."
 msgstr "Mark as “Priority” anyone who should go first when a slot opens."
 
 #: apps/nucleo/ayuda.py:451 templates/agenda/configuracion.html:2
-#: templates/nucleo/ajustes.html:63
+#: templates/nucleo/ajustes.html:64
 msgid "Horario y tipos de cita"
 msgstr "Hours and appointment types"
 
@@ -4473,7 +4486,7 @@ msgstr ""
 "or “Touch-up” category."
 
 #: apps/nucleo/ayuda.py:475 apps/nucleo/ayuda.py:1348
-#: apps/nucleo/ayuda.py:1649 apps/nucleo/views.py:250
+#: apps/nucleo/ayuda.py:1649 apps/nucleo/views.py:264
 #: templates/mensajeria/bandeja.html:2 templates/mensajeria/bandeja.html:8
 #: templates/mensajeria/enviar.html:13
 msgid "Mensajes de hoy"
@@ -4661,7 +4674,7 @@ msgstr ""
 #: apps/nucleo/ayuda.py:561 templates/mensajeria/_subnav.html:5
 #: templates/mensajeria/fecha_formulario.html:4
 #: templates/mensajeria/fechas.html:2 templates/mensajeria/fechas.html:5
-#: templates/nucleo/ajustes.html:66
+#: templates/nucleo/ajustes.html:67
 msgid "Fechas destacadas"
 msgstr "Special dates"
 
@@ -5538,9 +5551,11 @@ msgstr "Downloads a .zip with all your data. Asks for your password."
 
 #: apps/nucleo/ayuda.py:994
 msgid ""
-"Hace una copia de seguridad ahora mismo (además de la automática de cada "
-"noche)."
-msgstr "Makes a backup right now (on top of the automatic nightly one)."
+"Hace ahora mismo una copia completa, con fotos y documentos (además de las "
+"automáticas)."
+msgstr ""
+"Makes a full backup right now, with photos and documents (on top of the "
+"automatic ones)."
 
 #: apps/nucleo/ayuda.py:995
 msgid "Descarga una copia guardada. Pide tu contraseña."
@@ -7077,8 +7092,8 @@ msgstr "Square PNG, ideally with a transparent background."
 msgid "Quitar el logotipo"
 msgstr "Remove the logo"
 
-#: apps/nucleo/forms.py:110 templates/nucleo/ajustes.html:46
-#: templates/nucleo/ajustes.html:49
+#: apps/nucleo/forms.py:110 templates/nucleo/ajustes.html:47
+#: templates/nucleo/ajustes.html:50
 msgid "Tu contraseña"
 msgstr "Your password"
 
@@ -7331,6 +7346,14 @@ msgstr "public link visit"
 msgid "visitas a enlaces públicos"
 msgstr "public link visits"
 
+#: apps/nucleo/models.py:246
+msgid "ejecución programada"
+msgstr "scheduled run"
+
+#: apps/nucleo/models.py:247
+msgid "ejecuciones programadas"
+msgstr "scheduled runs"
+
 #: apps/nucleo/navegacion.py:29 templates/clientes/formulario.html:31
 #: templates/mensajeria/campana.html:10 templates/mensajeria/enviar.html:7
 #: templates/mensajeria/nuevo.html:6
@@ -7396,20 +7419,24 @@ msgstr "New consent text: upcoming signatures will use the new version."
 msgid "Ajustes guardados."
 msgstr "Settings saved."
 
-#: apps/nucleo/views.py:146
+#: apps/nucleo/views.py:156
 msgid "Contraseña incorrecta. La exportación necesita tu contraseña."
 msgstr "Wrong password. The export needs your password."
 
-#: apps/nucleo/views.py:167
+#: apps/nucleo/views.py:177
 msgid "Contraseña incorrecta."
 msgstr "Wrong password."
 
-#: apps/nucleo/views.py:174
+#: apps/nucleo/views.py:185
+msgid "No cabe una copia completa en el disco. Amplía el disco en Render."
+msgstr "A full backup doesn't fit on the disk. Enlarge the disk in Render."
+
+#: apps/nucleo/views.py:188
 #, python-format
 msgid "Copia creada: %(name)s"
 msgstr "Backup created: %(name)s"
 
-#: apps/nucleo/views.py:232
+#: apps/nucleo/views.py:246
 msgid "Agenda, clientes y mensajes del estudio"
 msgstr "Studio calendar, clients and messages"
 
@@ -10793,53 +10820,71 @@ msgstr "Backups"
 
 #: templates/nucleo/ajustes.html:43
 msgid ""
-"Se crean solas cada noche en el disco del servidor (se conservan las "
-"últimas). Además, Render guarda copias de la base de datos."
+"Se crean solas en el disco del servidor: cada noche, una copia de los datos "
+"y, una vez por semana, una completa con fotos, firmas y PDFs (se conservan "
+"las últimas). Además, Render guarda copias de la base de datos y del disco."
 msgstr ""
-"They're created automatically every night on the server disk (the latest "
-"ones are kept). Render also keeps database backups."
+"They're created automatically on the server disk: a copy of the data every "
+"night and, once a week, a full one with photos, signatures and PDFs (the "
+"latest ones are kept). Render also keeps backups of the database and the "
+"disk."
+
+#: templates/nucleo/ajustes.html:44
+#, python-format
+msgid "Disco del servidor: %(usado)s de %(total)s (%(porcentaje)s %%)."
+msgstr "Server disk: %(usado)s of %(total)s (%(porcentaje)s %%)."
 
 #: templates/nucleo/ajustes.html:46
+msgid "completa"
+msgstr "full"
+
+#: templates/nucleo/ajustes.html:46
+msgid "solo datos"
+msgstr "data only"
+
+#: templates/nucleo/ajustes.html:47
 msgid "Descarga esta copia (escribe tu contraseña al lado)."
 msgstr "Downloads this backup (type your password next to it)."
 
-#: templates/nucleo/ajustes.html:47
+#: templates/nucleo/ajustes.html:48
 msgid "Aún no hay copias."
 msgstr "No backups yet."
 
-#: templates/nucleo/ajustes.html:50
-msgid "Hace una copia de seguridad ahora mismo."
-msgstr "Makes a backup right now."
+#: templates/nucleo/ajustes.html:51
+msgid ""
+"Hace ahora mismo una copia completa (datos y archivos) para descargarla."
+msgstr ""
+"Makes a full backup (data and files) right now so you can download it."
 
-#: templates/nucleo/ajustes.html:54
+#: templates/nucleo/ajustes.html:55
 msgid "Seguridad"
 msgstr "Security"
 
-#: templates/nucleo/ajustes.html:56
+#: templates/nucleo/ajustes.html:57
 msgid "Nombre y contraseña"
 msgstr "Name and password"
 
-#: templates/nucleo/ajustes.html:57
+#: templates/nucleo/ajustes.html:58
 msgid "Accesos, exportaciones y borrados"
 msgstr "Sign-ins, exports and deletions"
 
-#: templates/nucleo/ajustes.html:61
+#: templates/nucleo/ajustes.html:62
 msgid "Más configuración"
 msgstr "More settings"
 
-#: templates/nucleo/ajustes.html:64
+#: templates/nucleo/ajustes.html:65
 msgid "Plantillas de mensajes"
 msgstr "Message templates"
 
-#: templates/nucleo/ajustes.html:65
+#: templates/nucleo/ajustes.html:66
 msgid "Secuencia de cuidados"
 msgstr "Aftercare sequence"
 
-#: templates/nucleo/ajustes.html:74
+#: templates/nucleo/ajustes.html:75
 msgid "Versión actual:"
 msgstr "Current version:"
 
-#: templates/nucleo/ajustes.html:74
+#: templates/nucleo/ajustes.html:75
 msgid ""
 ". Al cambiar el texto se crea una versión nueva; los consentimientos ya "
 "firmados conservan el texto que se firmó. Revísalo con tu asesoría: es una "
@@ -10848,7 +10893,7 @@ msgstr ""
 ". Changing the text creates a new version; consents already signed keep the "
 "text that was signed. Review it with your advisor: it's a starting template."
 
-#: templates/nucleo/ajustes.html:75
+#: templates/nucleo/ajustes.html:76
 msgid ""
 "Modelo configurado en el servidor (IA_MODELO). Los ejemplos se limpian de "
 "emails y teléfonos antes de enviarse; no pegues datos de clientes."

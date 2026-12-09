@@ -59,9 +59,9 @@ class TestArchivos:
     def test_copia_de_seguridad_con_rotacion(self, settings, usuaria):
         settings.COPIAS_A_CONSERVAR = 2
         for _ in range(3):
-            call_command("copia_seguridad", stdout=io.StringIO())
+            call_command("copia_seguridad", "--solo-datos", stdout=io.StringIO())
             time.sleep(1.05)
-        copias = sorted(Path(settings.COPIAS_ROOT).glob("copia-*.zip"))
+        copias = sorted(Path(settings.COPIAS_ROOT).glob("copia-datos-*.zip"))
         assert len(copias) == 2
         with zipfile.ZipFile(copias[-1]) as z:
             datos = json.loads(z.read("datos.json"))

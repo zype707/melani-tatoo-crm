@@ -24,18 +24,21 @@ apps/<app>/         models · forms · views (finas) · servicios.py (lógica, l
   cuentas/          usuario + contraseña (ModelBackend), bloqueo por intentos, crear_cuenta [--desde-entorno]
   nucleo/           ajustes, auditoría, tokens, imágenes, archivos privados, idioma.py, templatetags/ui.py,
                     ayuda.py (tutorial /ayuda/, ayuda de cada pantalla, primeros pasos), views_ayuda.py,
-                    visitas.py (entradas y personas únicas de los enlaces públicos; @contar_visita)
+                    visitas.py (entradas y personas únicas de los enlaces públicos; @contar_visita),
+                    planificador.py (tareas programadas dentro de Gunicorn: sustituye a los cron jobs),
+                    exportacion.py (copias: de datos cada noche, completa semanal; aviso de disco lleno)
   mensajeria/       plantillas, variables.py, generadores (bandeja diaria), canales, predeterminados(_en).py
                     (CATEGORIAS_NUEVAS: su plantilla de partida se crea también en estudios ya desplegados)
   notificaciones/   avisos (centro /notificaciones/ + Web Push VAPID derivada de SECRET_KEY): servicios.notificar(),
-                    textos.py (se generan al mostrar, en el idioma de quien lee), cron horario enviar_avisos
+                    textos.py (se generan al mostrar, en el idioma de quien lee), tarea horaria enviar_avisos
   agenda/ clientes/ finanzas/ catalogo/ ia/ panel/   (clientes/importacion.py: importación CSV;
                     clientes/borrado.py: borrado de ficha/tatuaje con resumen; clientes/datos.py + views_datos.py:
                     enlace /d/<token>/ para que la clienta complete su ficha; panel: /visitas/)
 templates/          parciales HTMX con {% partialdef %}; componentes/ (campo, vacio, idioma…)
 static/js/          sin build, enganchado por data-*; textos con gettext()
 locale/en/          django.po (msgid = español) + .mo compilados (se commitean: Render no tiene gettext)
-render.yaml         producción en Render, plan de pago (disco + 3 cron + pre-deploy)
+render.yaml         producción en Render: 1 web service (disco 1 GB + pre-deploy); BD en una instancia ya existente
+gunicorn.conf.py    workers/hilos y arranque del planificador interno en cada worker
 ```
 
 ## Reglas que rompen cosas si se olvidan
@@ -49,6 +52,9 @@ render.yaml         producción en Render, plan de pago (disco + 3 cron + pre-de
 - Archivos privados en `MEDIA_ROOT`, servidos solo por vistas autenticadas; nunca bajo `static/`.
 - Mensajes: nunca se envía nada solo; la idempotencia depende de `MensajePreparado.clave`.
 - `Cliente.nombre` puede estar vacío (fichas importadas solo con el teléfono): para mostrar usa `nombre_corto` / `nombre_completo` (devuelven «Sin nombre · teléfono»); para textos dirigidos a la clienta, `nombre` / `nombre_real` (vacíos) y `variables.limpiar_huecos()`.
+- **Tareas programadas**: nada de cron jobs (1 $/mes cada uno). Una tarea nueva → `TAREAS` en
+  `apps/nucleo/planificador.py` (hora local); debe ser idempotente. Corre una vez por periodo gracias a
+  `EjecucionProgramada` (única por tarea + clave).
 - Avisos: un evento importante nuevo → `apps.notificaciones.servicios.notificar(tipo, datos, url=..., clave=...)` (nunca lanza) y su texto en `notificaciones/textos.py`. En comandos/cron, `difundir(..., en_segundo_plano=False)`.
 - Migraciones: `python manage.py makemigrations --check` debe decir "No changes".
 - **Ayuda**: toda pantalla o botón nuevo se documenta en `apps/nucleo/ayuda.py` (pantalla por nombre de vista, `BOTONES`, capítulos) y los botones no evidentes llevan `data-ayuda="{% translate "…" %}"` (tooltip + descripción accesible). En los textos de ayuda, `[[clave]]` dibuja el botón de `BOTONES` y `**texto**` va en negrita. `test_ayuda.py` exige que esté todo traducido.
@@ -61,4 +67,4 @@ render.yaml         producción en Render, plan de pago (disco + 3 cron + pre-de
 - `README.md` es largo (20 secciones): busca el encabezado con grep y lee solo esa sección.
 - Ignora `static/vendor/`, `static/fuentes/`, `static/img/*.png`, `docs/capturas/`, `*/migrations/`, `staticfiles/`.
 - Para entender una app empieza por su `servicios.py` y sus tests; las vistas son finas.
-- Despliegue: `DEPLOY_RENDER_PAGO.md` (todo se despliega en un plan de pago de Render).
+- Despliegue: `DEPLOY_RENDER_PAGO.md` (un solo web service de pago en Render; incluye la migración desde 4 servicios).

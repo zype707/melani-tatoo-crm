@@ -22,7 +22,7 @@ def test_copia_y_restauracion_completa(usuaria):
     archivo = Path(settings.MEDIA_ROOT) / "fotos" / "prueba.jpg"
     archivo.parent.mkdir(parents=True, exist_ok=True)
     archivo.write_bytes(b"\xff\xd8\xffcontenido")
-    copia = copia_de_seguridad()
+    copia = copia_de_seguridad(completa=True)
 
     # Desastre: se pierde todo
     Cliente.objects.all().delete()
@@ -38,7 +38,7 @@ def test_copia_y_restauracion_completa(usuaria):
 
 def test_no_pisa_datos_sin_sobrescribir(tmp_path):
     Cliente.objects.create(nombre="Ya", apellidos="Existe", telefono="+14075550112")
-    copia = copia_de_seguridad()
+    copia = copia_de_seguridad(completa=True)
     with pytest.raises(CommandError, match="sobrescribir"):
         call_command("restaurar_copia", str(copia), "--si")
 

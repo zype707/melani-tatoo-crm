@@ -143,6 +143,11 @@ def _sistema(d: dict) -> tuple[str, str]:
         return _("La copia de seguridad ha fallado"), _(
             "La tarea «%(detalle)s» no se completó. Revisa el registro del servicio en Render."
         ) % {"detalle": detalle}
+    if evento == "disco":
+        return _("El disco del servidor se está llenando"), _(
+            "Ya está al %(detalle)s. Amplíalo en Render (servicio › Disks) antes de que se llene: sin espacio "
+            "no se guardan fotos, firmas ni copias."
+        ) % {"detalle": detalle}
     if evento == "generador":
         return _("Mensajes de hoy incompletos"), _(
             "No se pudieron preparar los mensajes de «%(detalle)s». El resto de la bandeja está bien."

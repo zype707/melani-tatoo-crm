@@ -6,7 +6,7 @@ from apps.notificaciones import servicios
 
 class Command(BaseCommand):
     help = (
-        "Cada hora (cron «ink-mels-avisos» de render.yaml): envía el resumen del día a cada usuaria a la "
+        "Cada hora (tarea «avisos» del planificador interno): envía el resumen del día a cada usuaria a la "
         "hora que eligió en «Avisos» y, de madrugada, borra los avisos de hace más de 120 días."
     )
 

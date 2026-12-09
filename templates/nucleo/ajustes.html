@@ -40,14 +40,15 @@
   </section>
   <section class="bloque pila" aria-labelledby="t-copias">
     <div class="bloque-titulo"><h2 id="t-copias">{% icono "caja" %} {% translate "Copias de seguridad" %}</h2></div>
-    <p class="texto-peq">{% translate "Se crean solas cada noche en el disco del servidor (se conservan las últimas). Además, Render guarda copias de la base de datos." %}</p>
+    <p class="texto-peq">{% translate "Se crean solas en el disco del servidor: cada noche, una copia de los datos y, una vez por semana, una completa con fotos, firmas y PDFs (se conservan las últimas). Además, Render guarda copias de la base de datos y del disco." %}</p>
+    {% if disco %}<p class="texto-peq">{% blocktranslate with usado=disco.usado|filesizeformat total=disco.total|filesizeformat porcentaje=disco.porcentaje %}Disco del servidor: {{ usado }} de {{ total }} ({{ porcentaje }} %).{% endblocktranslate %}</p>{% endif %}
     {% if copias %}
-      <ul class="lista">{% for c in copias %}<li class="fila-lista"><span class="fila-cuerpo"><span class="fila-titulo mono texto-peq">{{ c.nombre }}</span><span class="fila-sub">{{ c.fecha|fecha_corta }} {{ c.fecha|hora }} · {{ c.bytes|filesizeformat }}</span></span>
+      <ul class="lista">{% for c in copias %}<li class="fila-lista"><span class="fila-cuerpo"><span class="fila-titulo mono texto-peq">{{ c.nombre }}</span><span class="fila-sub">{{ c.fecha|fecha_corta }} {{ c.fecha|hora }} · {{ c.bytes|filesizeformat }} · {% if c.completa %}{% translate "completa" %}{% else %}{% translate "solo datos" %}{% endif %}</span></span>
         <form method="post" action="{% url 'nucleo:copias' %}" class="fila">{% csrf_token %}<input type="hidden" name="nombre" value="{{ c.nombre }}"><input type="password" name="password" autocomplete="current-password" placeholder="{% translate "Contraseña" %}" aria-label="{% translate "Tu contraseña" %}" class="select-compacto entrada-mini"><button data-ayuda="{% translate "Descarga esta copia (escribe tu contraseña al lado)." %}" class="btn btn-peq" type="submit">{% icono "descargar" %}</button></form></li>{% endfor %}</ul>
     {% else %}<p class="texto-suave">{% translate "Aún no hay copias." %}</p>{% endif %}
     <form method="post" action="{% url 'nucleo:copias' %}" class="fila bloque-pie">{% csrf_token %}<input type="hidden" name="accion" value="crear">
       <input type="password" name="password" autocomplete="current-password" placeholder="{% translate "Contraseña" %}" aria-label="{% translate "Tu contraseña" %}" class="select-compacto entrada-mini">
-      <button data-ayuda="{% translate "Hace una copia de seguridad ahora mismo." %}" class="btn btn-peq" type="submit">{% icono "plus" %} {% translate "Crear copia ahora" %}</button>
+      <button data-ayuda="{% translate "Hace ahora mismo una copia completa (datos y archivos) para descargarla." %}" class="btn btn-peq" type="submit">{% icono "plus" %} {% translate "Crear copia ahora" %}</button>
     </form>
   </section>
   <section class="bloque" aria-labelledby="t-seg">

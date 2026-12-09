@@ -7,7 +7,7 @@ from apps.nucleo.limpieza import limpiar_base_de_datos
 
 class Command(BaseCommand):
     help = (
-        "Tarea diaria (cron): prepara la bandeja «Mensajes de hoy» (recordatorios, cuidados, "
+        "Tarea diaria (planificador interno, tarea «bandeja»): prepara la bandeja «Mensajes de hoy» (recordatorios, cuidados, "
         "cumpleaños, aniversarios, fechas destacadas, reactivaciones) y limpia datos caducados. "
         "Es idempotente: ejecutarla dos veces no duplica nada."
     )

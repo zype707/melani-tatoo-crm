@@ -10,3 +10,4 @@ copias/
 .ruff_cache/
 /tmp/
 .claude/settings.local.json
+.contactos/

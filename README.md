@@ -193,9 +193,9 @@ Atajos de teclado: <kbd>/</kbd> buscar · <kbd>n</kbd> nueva cita · <kbd>c</kbd
   - la clienta **confirma**, **cancela** (con recordatorio de que hay un hueco que ofrecer) o **pide cambiar** su cita desde su enlace;
   - una clienta **completa sus datos** desde su enlace;
   - **avisos del sistema** solo para la propietaria: la copia de seguridad nocturna falló, un generador de la bandeja falló o se alcanzó el límite mensual de IA.
-- **Resumen del día** a la hora que elija cada usuaria (7:00–22:00): citas de hoy (y la primera), mensajes por enviar (cuántos para pedir datos y de reactivación), solicitudes nuevas y citas sin confirmar. Solo si hay algo. Lo envía el cron horario `ink-mels-avisos`.
+- **Resumen del día** a la hora que elija cada usuaria (7:00–22:00): citas de hoy (y la primera), mensajes por enviar (cuántos para pedir datos y de reactivación), solicitudes nuevas y citas sin confirmar. Solo si hay algo. Lo envía cada hora la tarea «avisos» del planificador interno.
 - **Centro de avisos** (campanita, `/notificaciones/`) con los últimos avisos y número de no vistos; ahí se activa cada dispositivo, se prueba, se eligen qué avisos llegan, la hora del resumen y **ocultar nombres en la pantalla de bloqueo**. Lista de dispositivos con opción de quitar.
-- Sin configuración: la clave VAPID se deriva de `SECRET_KEY` (compartida por web y cron). Las suscripciones caducadas (404/410) se borran solas; al cerrar sesión, el navegador se da de baja; si cambia la clave, los navegadores se vuelven a suscribir al abrir la app. Solo se aceptan servicios push conocidos (FCM, Mozilla, Apple, Windows). El envío nunca bloquea ni rompe la acción que lo provoca (va en un hilo aparte en la web).
+- Sin configuración: la clave VAPID se deriva de `SECRET_KEY`. Las suscripciones caducadas (404/410) se borran solas; al cerrar sesión, el navegador se da de baja; si cambia la clave, los navegadores se vuelven a suscribir al abrir la app. Solo se aceptan servicios push conocidos (FCM, Mozilla, Apple, Windows). El envío nunca bloquea ni rompe la acción que lo provoca (va en un hilo aparte en la web).
 
 ### Panel, finanzas y catálogo
 - **Hoy:**
@@ -241,7 +241,7 @@ Pensada para que alguien sin experiencia pueda usar la app desde el primer día,
 | **Plantillas de servidor + HTMX, sin build** | Una persona puede mantenerlo. Sin Node, sin bundler, sin dependencias de frontend salvo HTMX (servido desde el propio dominio). |
 | **CSP sin `unsafe-inline` en scripts ni estilos** | Todo el JS vive en archivos estáticos y se activa con atributos `data-*`. Una inyección de HTML no puede ejecutar código. |
 | **Una sola instancia con disco persistente** | Las fotos, firmas y PDFs son privados y no pueden ir a un CDN público. Para un estudio con una usuaria, un disco con snapshots diarios es más sencillo y barato que un almacenamiento de objetos. |
-| **Tareas de disco vía endpoint interno** | Los cron jobs de Render no pueden montar el disco. Las tareas que tocan archivos (copia, limpieza) las ejecuta el web service al recibir una petición autenticada del cron. |
+| **Planificador interno en vez de cron jobs** | Los cron jobs de Render no pueden montar el disco y cada uno cuesta como mínimo 1 $/mes. El web service ya está siempre encendido y tiene el disco: un hilo en cada worker de Gunicorn ejecuta las tareas a su hora, y una fila única por tarea y periodo en la base de datos garantiza que cada una corre una sola vez (ver §14). |
 | **Tokens personales guardados como hash** | Si alguien leyera la base de datos, no podría reconstruir los enlaces de las clientas (cita, datos). La página de reservas y el catálogo no usan token: son públicos por diseño y tienen dirección fija, para ponerla una vez en la bio, la landing o el funnel. |
 | **La IA propone, ella aprueba** | Ningún texto de la IA se envía ni se guarda solo. Siempre acaba en un campo editable. |
 | **Interfaz bilingüe, contenido en el idioma de cada clienta** | Cada persona elige ES/EN para la interfaz (cookie). Cada clienta tiene su idioma en la ficha (`Cliente.idioma`, inglés por defecto; lo elige ella al pedir cita o al completar sus datos): sus mensajes, variables como `{fecha_cita}` o `{enlace_reserva}`, sus páginas de cita y de datos y el PDF de consentimiento salen en él, aunque quien los revisa use la interfaz en otro. Las plantillas y los textos del estudio (bienvenida, señas, cuidados, privacidad, consentimiento) se guardan en los dos idiomas (`campo` en español, `campo_en` en inglés); si falta uno se usa el otro. Las cadenas de la interfaz en español son los `msgid` y el inglés vive en `locale/en`. |
@@ -465,8 +465,11 @@ Abre http://localhost:8000 y entra con ese usuario y contraseña (deja que el na
 | `MONEDA` / `SIMBOLO_MONEDA` | no | `USD` / `$` | |
 | `MEDIA_ROOT` | en prod | `./media_privado` | Archivos privados. En Render: `/var/data/media`. |
 | `COPIAS_ROOT` | no | `./copias` | Copias de seguridad. En Render: `/var/data/copias`. |
-| `COPIAS_A_CONSERVAR` | no | `14` | Número de copias nocturnas que se guardan |
-| `TAREAS_SECRETO` | en prod | — | ≥ 32 caracteres. Autentica cron → web. Render la genera sola. |
+| `COPIAS_A_CONSERVAR` | no | `14` | Copias nocturnas «de datos» (solo la base de datos) que se guardan |
+| `COPIAS_COMPLETAS_A_CONSERVAR` | no | `2` | Copias completas (datos + archivos, una por semana) que se guardan. Son las que ocupan. |
+| `DISCO_AVISO_PORCENTAJE` | no | `80` | La propietaria recibe un aviso (una vez por semana) cuando el disco pasa de este porcentaje |
+| `PLANIFICADOR` | no | `1` | `0` apaga el planificador interno (las tareas programadas) |
+| `TAREAS_SECRETO` | no | — | ≥ 32 caracteres. Solo para disparar tareas desde fuera (`disparar_tarea`, `POST /interno/tareas/…`). Render la genera sola. |
 | `PROXIES_DE_CONFIANZA` | no | `0` (dev) / `1` (prod) | Proxies delante de la app, para leer bien la IP |
 | `SESION_HORAS` | no | `720` (30 días) | Duración de la sesión iniciada. Sobrevive al cierre del navegador. |
 | `ACCESO_MAX_FALLOS_USUARIO_IP` / `_IP` / `_USUARIO` | no | `5` / `20` / `30` | Umbrales de bloqueo |
@@ -488,55 +491,50 @@ Ningún valor real va en el repositorio. `.env` está en `.gitignore`.
 
 ## 11. Despliegue en Render paso a paso
 
-Todo se despliega en un plan de pago de Render con `render.yaml`. Guía detallada: [DEPLOY_RENDER_PAGO.md](DEPLOY_RENDER_PAGO.md). El Blueprint crea todo:
+Todo se despliega en un plan de pago de Render con `render.yaml`. Guía detallada (incluido cómo pasar desde la versión anterior de cuatro servicios): [DEPLOY_RENDER_PAGO.md](DEPLOY_RENDER_PAGO.md). El Blueprint crea **un solo servicio**:
 
 | Recurso | Plan | Para qué |
 |---|---|---|
-| `ink-mels` (web) | `0.5c-512mb` | La aplicación, con un **disco de 5 GB** en `/var/data` |
-| `ink-mels-db` (PostgreSQL 17) | `0.1c-256mb` | Base de datos sin acceso desde internet, con recuperación a un momento dado |
-| `ink-mels-bandeja-diaria` (cron) | — | Prepara «Mensajes de hoy» cada mañana |
-| `ink-mels-mantenimiento` (cron) | — | Copia de seguridad y limpieza de archivos cada noche |
-| `ink-mels-avisos` (cron) | — | Cada hora: resumen del día de cada usuaria a su hora y limpieza de avisos antiguos |
+| `ink-mels` (web) | `0.5c-512mb` | La aplicación, con un **disco de 1 GB** en `/var/data`, y el planificador interno que hace las tareas programadas |
+| `ink-mels-comun` (grupo de variables) | — | `SECRET_KEY` y el resto de variables compartidas |
 
-El disco persistente, el pre-deploy, los cron jobs y las copias de la base de datos necesitan planes de pago. Consulta los precios actuales en render.com/pricing.
+La base de datos no la crea el Blueprint: el CRM usa **su propia base de datos dentro de una instancia de Render Postgres que ya tengas** (misma región, de pago, PostgreSQL 15 o superior). Coste orientativo: 7 $/mes del web service + 0,25 $/mes del disco.
 
 **Pasos**
 
 1. Sube el proyecto a un repositorio privado de GitHub o GitLab.
-2. En Render: **New → Blueprint**, elige el repositorio y la rama. Render lee `render.yaml`.
-3. Render pide los valores marcados como `sync: false`:
-   - `SITE_URL` en los **cuatro** servicios, con el mismo valor. Usa `https://ink-mels.onrender.com` (o el nombre que asigne Render) o tu dominio propio.
-   - `PROPIETARIA_USUARIO` y `PROPIETARIA_PASSWORD` en el web service: el usuario y la contraseña con los que entrarás.
-   - `OPENAI_API_KEY` en el web service. Puedes dejarlo vacío.
-4. **Apply.** Render crea la base de datos y despliega el web service:
+2. Crea la base de datos del CRM en tu instancia de Postgres (ver «Base de datos» abajo).
+3. En Render: **New → Blueprint**, elige el repositorio y la rama. Render lee `render.yaml`.
+4. Render pide los valores marcados como `sync: false`:
+   - `DATABASE_URL`: la *Internal Database URL* de tu instancia, con `/estudio` al final en lugar del nombre de su base de datos.
+   - `SITE_URL`: `https://ink-mels.onrender.com` (o el nombre que asigne Render) o tu dominio propio.
+   - `PROPIETARIA_USUARIO` y `PROPIETARIA_PASSWORD`: el usuario y la contraseña con los que entrarás.
+   - `OPENAI_API_KEY`. Puedes dejarlo vacío.
+5. **Apply.** Render despliega el web service:
    - `build.sh` instala las dependencias con Python 3.13 (fijado en `.python-version`) y ejecuta `collectstatic`.
    - El pre-deploy aplica las migraciones, crea la tabla de caché, el contenido inicial y la cuenta de la propietaria.
-   - Por último arranca Gunicorn. `SECRET_KEY` y `TAREAS_SECRETO` se generan solas y se comparten por el grupo `ink-mels-comun`.
-5. Si la URL final no coincide con la que pusiste, corrige `SITE_URL` en los cuatro servicios.
-6. Entra en `SITE_URL` con tu usuario y contraseña y deja que el navegador la guarde (ver §12).
-7. **Dominio propio (opcional):**
-   - Añádelo en *Settings → Custom Domains* del web service.
-   - Configura el DNS como indica Render.
-   - Cambia `SITE_URL` al dominio nuevo en los cuatro servicios.
-   - Los enlaces ya enviados con el dominio antiguo de Render siguen funcionando.
-8. Comprueba en *Logs* de cada cron que la primera ejecución termina bien. Puedes lanzarlas a mano con **Trigger Run**.
+   - Por último arranca Gunicorn con `gunicorn.conf.py`, que pone en marcha el planificador interno. `SECRET_KEY` se genera sola.
+6. Si la URL final no coincide con la que pusiste, corrige `SITE_URL`.
+7. Entra en `SITE_URL` con tu usuario y contraseña y deja que el navegador la guarde (ver §12).
+8. **Dominio propio (opcional):** añádelo en *Settings → Custom Domains*, configura el DNS como indica Render y cambia `SITE_URL`. Los enlaces ya enviados con el dominio antiguo de Render siguen funcionando.
+9. En *Logs* verás «Planificador interno en marcha» y, a su hora, «Tarea … ok» (ver §14).
 
 **Cómo encaja el disco**
 - Render hace un snapshot diario del disco y lo conserva 7 días. Se puede restaurar desde la página *Disk*.
 - Un servicio con disco **no puede escalar** a varias instancias. En cada despliegue hay unos segundos sin servicio, porque Render para la instancia vieja antes de arrancar la nueva.
-- Los cron jobs, el build y el pre-deploy **no** pueden acceder al disco:
-  - el pre-deploy solo toca la base de datos;
-  - el cron de mantenimiento llama a `python manage.py disparar_tarea <tarea>`, que hace `POST {SITE_URL}/interno/tareas/<tarea>/` con el secreto, y la tarea se ejecuta dentro del web service.
-- El disco puede ampliarse después sin cortes, pero no reducirse.
+- El build y el pre-deploy **no** pueden acceder al disco (el pre-deploy solo toca la base de datos). Las tareas que lo necesitan (copia, limpieza) las hace el planificador, dentro del web service.
+- El disco puede ampliarse en cualquier momento sin cortes, pero **no reducirse**. Empieza en 1 GB: la app avisa a la propietaria cuando pasa del 80 % y muestra el uso en *Ajustes › Datos y seguridad*.
 
 **Base de datos**
-- Las bases de datos de pago tienen **recuperación a un momento dado (PITR)**: 3 días en workspaces Hobby y 7 en Pro o superior.
+- Una instancia de Render Postgres puede tener varias bases de datos. Crea la del CRM una vez, por ejemplo desde la *Shell* de cualquier servicio de la misma región: `python -c "import psycopg; psycopg.connect('URL_INTERNA', autocommit=True).execute('CREATE DATABASE estudio')"`.
+- Así el CRM no comparte tablas con la otra aplicación (las de Django chocarían). Comparten la RAM, las conexiones (100) y el almacenamiento de la instancia.
+- Las instancias de pago tienen **recuperación a un momento dado (PITR)**: 3 días en workspaces Hobby y 7 en Pro o superior. Ojo: recupera la instancia entera (todas sus bases de datos) en una instancia nueva.
 - Desde la página *Recovery* se pueden crear exportaciones lógicas bajo demanda. Se guardan 7 días.
-- `ipAllowList: []` impide conectar desde internet. Solo los servicios de Render llegan por la red privada.
+- Usa siempre la URL **interna**: no sale a internet y no hace falta abrir el acceso por IP.
 
 **Comprobación de salud.** `/salud/` responde `ok` si la base de datos contesta. Va antes de la validación de host y de la redirección HTTPS para que la comprobación interna de Render funcione.
 
-**Horario de los cron.** Están en UTC: la bandeja a las 10:00 UTC (5:00 en Orlando en invierno, 6:00 en verano) y el mantenimiento a las 8:30 UTC. Ajusta `schedule` en `render.yaml` si quieres otra hora.
+**Horario de las tareas.** En hora local (`TIME_ZONE`), así que no cambian con el horario de verano: mantenimiento a las 3:30, bandeja a las 5:00 y avisos en el minuto 5 de cada hora. Se cambian en `TAREAS` (`apps/nucleo/planificador.py`).
 
 ## 12. Cuentas y acceso
 
@@ -574,21 +572,29 @@ Se entra con **usuario y contraseña**. No hay registro, alta ni segundo factor.
 
 ## 14. Tareas programadas
 
-Todas son **idempotentes**: si se ejecutan dos veces el mismo día, no duplican nada.
+Las ejecuta el **planificador interno** (`apps/nucleo/planificador.py`): `gunicorn.conf.py` arranca un hilo en cada worker que cada minuto mira qué toca. Antes de ejecutar una tarea, la «reclama» creando su fila en `EjecucionProgramada` (tarea + periodo, únicos), así que corre **una sola vez** aunque haya varios workers. Si el servicio estaba parado a su hora (un despliegue), la tarea se hace al volver; si falla, se reintenta a los 15 minutos (hasta 3 veces). `PLANIFICADOR=0` lo apaga.
 
-| Tarea | Dónde | Qué hace |
+| Tarea del planificador | Hora (local) | Qué hace |
 |---|---|---|
-| `tareas_diarias` | cron → base de datos | Caduca los mensajes vencidos, descarta los que ya no están permitidos y genera recordatorios, cuidados, retoques, cumpleaños, aniversarios, reactivaciones (con cupo), fechas destacadas y tramos de campaña. Cierra las campañas terminadas. Limpia los enlaces caducados, las sesiones expiradas y los intentos de acceso antiguos. |
-| `copia_seguridad` | cron → web (disco) | Zip con todos los datos (incluidas las cuentas) y los archivos. Permisos `600`. Conserva las últimas 14. |
-| `limpiar_archivos` | cron → web (disco) | Purga las solicitudes rechazadas o de spam con más de 30 días y sus imágenes. Marca los consentimientos cuyo plazo de retención ha vencido. Borra los archivos huérfanos con más de 24 horas. |
-| `enviar_avisos` | cron horario → base de datos | Envía el «Resumen del día» a cada usuaria a la hora que eligió (una vez al día; se recupera hasta 3 h si el cron falla) y, a las 4:00, borra los avisos de hace más de 120 días. |
+| `mantenimiento` | 3:30 | `copia_seguridad` y, después, `limpiar_archivos` y la comprobación del disco. Si la copia falla, avisa a la propietaria. |
+| `bandeja` | 5:00 | `tareas_diarias` y borra el historial del planificador de más de 30 días. |
+| `avisos` | cada hora, minuto 5 | `enviar_avisos`. |
+
+Los comandos son **idempotentes**: si se ejecutan dos veces el mismo día, no duplican nada.
+
+| Comando | Qué hace |
+|---|---|
+| `tareas_diarias` | Caduca los mensajes vencidos, descarta los que ya no están permitidos y genera recordatorios, cuidados, retoques, cumpleaños, aniversarios, reactivaciones (con cupo), fechas destacadas y tramos de campaña. Cierra las campañas terminadas. Limpia los enlaces caducados, las sesiones expiradas y los intentos de acceso antiguos. |
+| `copia_seguridad` | Sin opciones: completa (datos + archivos) si la última tiene una semana, y si no, solo de datos. `--completa` / `--solo-datos` para forzar. Permisos `600`. Conserva 14 de datos y 2 completas. Si no cabe una completa, hace la de datos. |
+| `limpiar_archivos` | Purga las solicitudes rechazadas o de spam con más de 30 días y sus imágenes. Marca los consentimientos cuyo plazo de retención ha vencido. Borra los archivos huérfanos con más de 24 horas. |
+| `enviar_avisos` | Envía el «Resumen del día» a cada usuaria a la hora que eligió (una vez al día; se recupera hasta 3 h si la tarea falla) y, a las 4:00, borra los avisos de hace más de 120 días. |
 
 En local:
 
 ```bash
 python manage.py tareas_diarias                  # --fecha AAAA-MM-DD para simular otro día
 python manage.py limpiar_archivos
-python manage.py copia_seguridad
+python manage.py copia_seguridad                 # --completa | --solo-datos
 ```
 
 Al final de la bandeja, **«Volver a revisar hoy»** ejecuta los generadores al momento (sin duplicar nada).
@@ -598,7 +604,7 @@ Al final de la bandeja, **«Volver a revisar hoy»** ejecuta los generadores al 
 **Tres capas:**
 1. **PITR de Render Postgres** (3–7 días) para errores en la base de datos.
 2. **Snapshots diarios del disco** de Render (7 días) para los archivos.
-3. **Copia nocturna propia** (datos y archivos en un solo zip, 14 días) en el disco. Descárgala desde *Ajustes → Datos y copias*, que pide repetir la contraseña.
+3. **Copias propias** en el disco: cada noche una **de datos** (`copia-datos-…zip`, solo la base de datos; se guardan 14) y una vez por semana una **completa** (`copia-…zip`, datos y archivos; se guardan 2). Así caben en un disco pequeño. Descárgalas desde *Ajustes → Datos y copias*, que pide repetir la contraseña; el botón *Crear copia ahora* hace una completa.
 
 > Las capas 2 y 3 viven en Render. **Descarga una copia al mes** (o tras cambios importantes) y guárdala cifrada fuera de Render, por ejemplo en un disco externo o en una carpeta cifrada de tu nube. Contiene datos de salud.
 
@@ -618,7 +624,7 @@ python manage.py restaurar_copia /ruta/copia-AAAAMMDD-HHMMSS.zip
 - comprueba que el zip es válido y no contiene rutas peligrosas;
 - vacía la base de datos y carga `datos.json` en una transacción (si falla, no cambia nada);
 - adapta las copias anteriores al acceso por usuario (descarta el 2FA y usa como usuario lo que había antes de la @ del email);
-- copia los archivos a `MEDIA_ROOT`.
+- copia los archivos a `MEDIA_ROOT` (una copia de datos no trae archivos: restaura la base de datos y deja los archivos del disco como están).
 
 Después se entra con el usuario y la contraseña que había en la copia. Este proceso se ha verificado de principio a fin: la copia del estudio de demostración restaurada en una base de datos nueva conserva el mismo número de clientes, citas, tatuajes, mensajes, consentimientos y archivos.
 

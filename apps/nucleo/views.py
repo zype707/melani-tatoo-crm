@@ -125,6 +125,7 @@ def ajustes(request):
             "secciones": SECCIONES,
             "confirmar": ConfirmarPasswordForm(),
             "copias": _copias(),
+            "disco": _disco() if seccion == "datos" else None,
             "ajustes_obj": instancia,
         },
     )
@@ -133,7 +134,16 @@ def ajustes(request):
 def _copias():
     from .exportacion import listar_copias
 
-    return listar_copias()[:10]
+    return listar_copias()[:20]
+
+
+def _disco():
+    from .exportacion import estado_disco
+
+    try:
+        return estado_disco()
+    except OSError:
+        return None
 
 
 @solo_propietaria
@@ -167,9 +177,13 @@ def copias(request):
         messages.error(request, _("Contraseña incorrecta."))
         return redirect("/ajustes/?seccion=datos")
     if request.POST.get("accion") == "crear":
-        from .exportacion import copia_de_seguridad
+        from .exportacion import SinEspacio, copia_de_seguridad
 
-        destino = copia_de_seguridad()
+        try:
+            destino = copia_de_seguridad(completa=True)  # la que se crea a mano es para descargarla: completa
+        except SinEspacio:
+            messages.error(request, _("No cabe una copia completa en el disco. Amplía el disco en Render."))
+            return redirect("/ajustes/?seccion=datos")
         registrar(request, Accion.TAREA, f"Copia de seguridad manual {destino.name}")
         messages.success(request, _("Copia creada: %(name)s") % {"name": destino.name})
         return redirect("/ajustes/?seccion=datos")
@@ -195,7 +209,7 @@ def auditoria(request):
     )
 
 
-# --- Tareas internas (cron → web service) ---------------------------------------------------
+# --- Tareas internas (cron externo opcional → web service) ---------------------------------------------------
 
 TAREAS_PERMITIDAS = {"limpiar_archivos", "copia_seguridad"}
 

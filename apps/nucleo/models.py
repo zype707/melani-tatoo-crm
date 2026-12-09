@@ -223,3 +223,28 @@ class VisitaEnlace(models.Model):
 
     def __str__(self):
         return f"{self.proposito} · {self.dia} · {self.entradas}"
+
+
+class EjecucionProgramada(models.Model):
+    """Una ejecución de una tarea del planificador interno (apps/nucleo/planificador.py).
+
+    `clave` es el periodo («2026-12-09» o «2026-12-09T14»). La restricción única hace de cerrojo:
+    aunque haya varios workers de Gunicorn, solo uno consigue crear la fila y ejecuta la tarea.
+    """
+
+    tarea = models.CharField(max_length=40)
+    clave = models.CharField(max_length=20)
+    inicio = models.DateTimeField(default=timezone.now)
+    fin = models.DateTimeField(null=True, blank=True)
+    ok = models.BooleanField(null=True)
+    intentos = models.PositiveSmallIntegerField(default=1)
+    salida = models.TextField(blank=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["tarea", "clave"], name="ejecucion_unica_por_periodo")]
+        indexes = [models.Index(fields=["inicio"])]
+        verbose_name = _("ejecución programada")
+        verbose_name_plural = _("ejecuciones programadas")
+
+    def __str__(self):
+        return f"{self.tarea} · {self.clave} · {self.ok}"

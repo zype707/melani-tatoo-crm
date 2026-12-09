@@ -1,38 +1,44 @@
-# Blueprint de Render · ink_mels · CRM del estudio de tatuaje (plan de pago)
+# Blueprint de Render · ink_mels · CRM del estudio de tatuaje (plan de pago, versión de ahorro)
 # Guía paso a paso: DEPLOY_RENDER_PAGO.md
 #
-# Crea: 1 web service con disco persistente (archivos privados y copias),
-#       1 base de datos Postgres solo accesible por red privada,
-#       3 cron jobs (bandeja diaria, mantenimiento nocturno y avisos cada hora).
-# Los horarios de los cron están en UTC. Orlando = UTC-5 (invierno) / UTC-4 (verano).
+# Crea: 1 web service con un disco persistente de 1 GB (archivos privados y copias). Nada más:
+#   - Las tareas programadas (bandeja diaria, copia y limpieza nocturnas, resumen del día cada hora) las
+#     ejecuta el propio web service con su planificador interno (apps/nucleo/planificador.py, arrancado
+#     desde gunicorn.conf.py). No hay cron jobs (cada uno costaba como mínimo 1 $/mes).
+#   - La base de datos no se crea aquí: el CRM usa su propia base de datos dentro de una instancia de
+#     Render Postgres que ya tienes (misma región, de pago, PostgreSQL 15 o superior). DATABASE_URL es la
+#     «Internal Database URL» de esa instancia, cambiando el nombre de la base de datos del final.
 #
-# Notificaciones push: no hay que configurar nada. La clave VAPID se deriva de SECRET_KEY, que la web
-# y los cron jobs comparten por el grupo «ink-mels-comun». Opcional: VAPID_PRIVATE_KEY (clave propia)
-# y VAPID_CONTACTO (mailto:… para los servicios push; por defecto, SITE_URL).
+# El disco se puede ampliar en cualquier momento (Disks › Size) pero nunca reducir. La app avisa a la
+# propietaria cuando pasa del 80 % (DISCO_AVISO_PORCENTAJE) y muestra el uso en Ajustes › Datos y seguridad.
+#
+# Notificaciones push: no hay que configurar nada. La clave VAPID se deriva de SECRET_KEY (grupo
+# «ink-mels-comun»). Opcional: VAPID_PRIVATE_KEY (clave propia) y VAPID_CONTACTO (mailto:…).
 #
 # Al crear el Blueprint, Render pedirá los valores marcados con «sync: false»:
+#   DATABASE_URL         → postgresql://USUARIO:CLAVE@HOST-INTERNO/estudio (ver la guía)
 #   SITE_URL             → la URL pública del servicio, p. ej. https://ink-mels.onrender.com
-#                          (la misma en los cuatro servicios; necesaria para los enlaces de los mensajes)
 #   OPENAI_API_KEY       → opcional; vacío = asistente de IA desactivado
 #   PROPIETARIA_USUARIO  → usuario con el que entrarás (p. ej. ink_mels)
 #   PROPIETARIA_PASSWORD → su contraseña (mín. 12 caracteres). Solo se usa para crear la cuenta en el
 #                          primer despliegue; después cámbiala en «Mi cuenta» y puedes borrar la variable.
 
 envVarGroups:
+  # Se conserva el grupo de siempre: SECRET_KEY firma las sesiones, los enlaces enviados y la clave de
+  # las notificaciones. Si se generara otra, todo eso dejaría de valer.
   - name: ink-mels-comun
     envVars:
       - key: DJANGO_SETTINGS_MODULE
         value: estudio.settings.prod
       - key: SECRET_KEY
         generateValue: true
-      - key: TAREAS_SECRETO
+      - key: TAREAS_SECRETO  # opcional: solo para disparar tareas desde fuera (/interno/tareas/…)
         generateValue: true
       # Idioma por defecto de la interfaz y de los nombres internos de las plantillas de partida: es | en.
       # Lo que reciben las clientas va en el idioma de cada una (su ficha; inglés por defecto).
-      # Va en el grupo porque el cron de la bandeja y las migraciones (pre-deploy) también lo leen.
       - key: IDIOMA
         value: es
-      - key: TIME_ZONE
+      - key: TIME_ZONE  # también marca la hora de las tareas programadas
         value: America/New_York
       - key: REGION_TELEFONO
         value: US
@@ -47,20 +53,11 @@ envVarGroups:
       - key: PROXIES_DE_CONFIANZA
         value: "1"
 
-databases:
-  - name: ink-mels-db
-    plan: 0.1c-256mb
-    region: virginia
-    postgresMajorVersion: "17"
-    databaseName: estudio
-    user: estudio
-    ipAllowList: []  # sin acceso desde internet: solo los servicios de Render
-
 services:
   - type: web
     name: ink-mels
     runtime: python
-    region: virginia
+    region: virginia  # la misma que la de la instancia de Postgres (la red privada es por región)
     plan: 0.5c-512mb  # de pago: necesario para el disco persistente y el pre-deploy
     buildCommand: bash build.sh
     # El último paso crea la cuenta de la propietaria con PROPIETARIA_USUARIO/PROPIETARIA_PASSWORD
@@ -70,18 +67,17 @@ services:
       python manage.py createcachetable &&
       python manage.py inicializar_estudio &&
       python manage.py crear_cuenta --desde-entorno
-    startCommand: gunicorn estudio.wsgi:application --bind 0.0.0.0:$PORT --workers 2 --threads 4 --timeout 120 --access-logfile -
+    # 2 workers × 4 hilos; cada worker arranca el planificador interno (cada tarea corre una sola vez).
+    startCommand: gunicorn estudio.wsgi:application -c gunicorn.conf.py
     healthCheckPath: /salud/
     disk:
       name: archivos
       mountPath: /var/data
-      sizeGB: 5
+      sizeGB: 1  # si tu disco actual es mayor, pon aquí su tamaño: Render no puede reducirlo (ver la guía)
     envVars:
       - fromGroup: ink-mels-comun
       - key: DATABASE_URL
-        fromDatabase:
-          name: ink-mels-db
-          property: connectionString
+        sync: false
       - key: MEDIA_ROOT
         value: /var/data/media
       - key: COPIAS_ROOT
@@ -93,58 +89,4 @@ services:
       - key: PROPIETARIA_USUARIO
         sync: false
       - key: PROPIETARIA_PASSWORD
-        sync: false
-
-  # Cada mañana (10:00 UTC = 5:00/6:00 en Orlando): prepara «Mensajes de hoy».
-  - type: cron
-    name: ink-mels-bandeja-diaria
-    runtime: python
-    region: virginia
-    schedule: "0 10 * * *"
-    buildCommand: pip install -r requirements.txt
-    startCommand: python manage.py tareas_diarias
-    envVars:
-      - fromGroup: ink-mels-comun
-      - key: DATABASE_URL
-        fromDatabase:
-          name: ink-mels-db
-          property: connectionString
-      - key: SITE_URL
-        sync: false
-
-  # Cada noche (8:30 UTC = 3:30/4:30 en Orlando): copia de seguridad y limpieza de archivos.
-  # Los cron jobs no pueden montar el disco, así que piden al web service que lo haga.
-  - type: cron
-    name: ink-mels-mantenimiento
-    runtime: python
-    region: virginia
-    schedule: "30 8 * * *"
-    buildCommand: pip install -r requirements.txt
-    startCommand: python manage.py disparar_tarea copia_seguridad && python manage.py disparar_tarea limpiar_archivos
-    envVars:
-      - fromGroup: ink-mels-comun
-      - key: DATABASE_URL
-        fromDatabase:
-          name: ink-mels-db
-          property: connectionString
-      - key: SITE_URL
-        sync: false
-
-  # Cada hora (minuto 5): envía el «Resumen del día» a cada usuaria a la hora que eligió en «Avisos»
-  # (mensajes de hoy, citas y solicitudes) y, de madrugada, borra los avisos de hace más de 120 días.
-  # Los avisos al momento (solicitudes, citas, fichas completadas) los envía la web, no este cron.
-  - type: cron
-    name: ink-mels-avisos
-    runtime: python
-    region: virginia
-    schedule: "5 * * * *"
-    buildCommand: pip install -r requirements.txt
-    startCommand: python manage.py enviar_avisos
-    envVars:
-      - fromGroup: ink-mels-comun
-      - key: DATABASE_URL
-        fromDatabase:
-          name: ink-mels-db
-          property: connectionString
-      - key: SITE_URL
         sync: false

@@ -10,8 +10,8 @@ TAREAS = ["limpiar_archivos", "copia_seguridad"]
 
 class Command(BaseCommand):
     help = (
-        "Pide al web service que ejecute una tarea que necesita el disco persistente. "
-        "Lo usan los cron jobs de Render, que no pueden montar el disco."
+        "Pide al web service que ejecute una tarea que necesita el disco persistente (para un cron externo, "
+        "que no puede montar el disco). Con el planificador interno (apps/nucleo/planificador.py) no hace falta."
     )
 
     def add_arguments(self, parser):

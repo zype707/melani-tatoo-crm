@@ -991,7 +991,10 @@ PANTALLAS = [
             Boton("guardar", _("Guarda la sección que estás viendo.")),
             Boton("actualizar_logo", _("Sube tu logotipo (PNG cuadrado). Sale en la app y en tus páginas públicas.")),
             Boton("descargar_exportacion", _("Descarga un .zip con todos tus datos. Pide tu contraseña.")),
-            Boton("crear_copia", _("Hace una copia de seguridad ahora mismo (además de la automática de cada noche).")),
+            Boton(
+                "crear_copia",
+                _("Hace ahora mismo una copia completa, con fotos y documentos (además de las automáticas)."),
+            ),
             Boton("descargar_copia", _("Descarga una copia guardada. Pide tu contraseña.")),
             Boton("registro_actividad", _("Quién entró, qué se exportó o borró y cuándo.")),
         ),
